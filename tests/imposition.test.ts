@@ -5,13 +5,16 @@ import {
   A4_LANDSCAPE_WIDTH_MM,
   A4_LANDSCAPE_WIDTH_PT,
   DEFAULT_MARGINS_MM,
+  buildBookletPlan,
   buildImpositionPlan,
   calculateSheetCount,
+  computeBookletGrid,
   computeCellGrid,
   computePdfDrawTransform,
   computePlacedPageBox,
   formatExportFilenames,
   mmToPt,
+  summarizeBooklet,
   summarizeImposition,
   validateMargins,
 } from '../src/core/imposition';
@@ -314,5 +317,160 @@ describe('Generalized N-UP grids (2x2, 2x3, 4x4, custom) and Portrait orientatio
     expect(
       validateMargins({ top: 5, bottom: 5, left: 105, right: 105 }, { columns: 2, rows: 2 }, 'portrait').valid
     ).toBe(false);
+  });
+});
+
+describe('2-Up A5 Booklet imposition (saddle-stitch)', () => {
+  it('calculates exact saddle-stitch page pairings for n = 1, 4, 5, 6, 8, and 12', () => {
+    expect(buildBookletPlan(0)).toEqual([]);
+
+    // n = 1 -> N = 4, 1 sheet: Front [Blank, 1], Back [Blank, Blank]
+    const p1 = buildBookletPlan(1);
+    expect(p1).toHaveLength(1);
+    expect(p1[0].front.map((c) => c.pageNumber)).toEqual([null, 1]);
+    expect(p1[0].back.map((c) => c.pageNumber)).toEqual([null, null]);
+
+    // n = 4 -> N = 4, 1 sheet: Front [4, 1], Back [2, 3]
+    const p4 = buildBookletPlan(4);
+    expect(p4).toHaveLength(1);
+    expect(p4[0].front.map((c) => c.pageNumber)).toEqual([4, 1]);
+    expect(p4[0].back.map((c) => c.pageNumber)).toEqual([2, 3]);
+
+    // n = 5 -> N = 8, 2 sheets: S1 [Blank, 1] / [2, Blank], S2 [Blank, 3] / [4, 5]
+    const p5 = buildBookletPlan(5);
+    expect(p5).toHaveLength(2);
+    expect(p5[0].front.map((c) => c.pageNumber)).toEqual([null, 1]);
+    expect(p5[0].back.map((c) => c.pageNumber)).toEqual([2, null]);
+    expect(p5[1].front.map((c) => c.pageNumber)).toEqual([null, 3]);
+    expect(p5[1].back.map((c) => c.pageNumber)).toEqual([4, 5]);
+
+    // n = 6 -> N = 8, 2 sheets: S1 [Blank, 1] / [2, Blank], S2 [6, 3] / [4, 5]
+    const p6 = buildBookletPlan(6);
+    expect(p6).toHaveLength(2);
+    expect(p6[0].front.map((c) => c.pageNumber)).toEqual([null, 1]);
+    expect(p6[0].back.map((c) => c.pageNumber)).toEqual([2, null]);
+    expect(p6[1].front.map((c) => c.pageNumber)).toEqual([6, 3]);
+    expect(p6[1].back.map((c) => c.pageNumber)).toEqual([4, 5]);
+
+    // n = 8 -> N = 8, 2 sheets: S1 [8, 1] / [2, 7], S2 [6, 3] / [4, 5]
+    const p8 = buildBookletPlan(8);
+    expect(p8).toHaveLength(2);
+    expect(p8[0].front.map((c) => c.pageNumber)).toEqual([8, 1]);
+    expect(p8[0].back.map((c) => c.pageNumber)).toEqual([2, 7]);
+    expect(p8[1].front.map((c) => c.pageNumber)).toEqual([6, 3]);
+    expect(p8[1].back.map((c) => c.pageNumber)).toEqual([4, 5]);
+
+    // n = 12 -> every source page 1..12 appears exactly once
+    const p12 = buildBookletPlan(12);
+    expect(p12).toHaveLength(3);
+    const seen = p12
+      .flatMap((s) => [...s.front, ...s.back])
+      .map((c) => c.pageNumber)
+      .filter((n): n is number => n !== null)
+      .sort((a, b) => a - b);
+    expect(seen).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  });
+
+  it('summarizes booklet sheet metrics and export filenames', () => {
+    expect(summarizeBooklet(5)).toEqual({
+      originalPages: 5,
+      physicalSheets: 2,
+      frontSides: 2,
+      backSides: 2,
+      totalImposedPages: 4,
+      unusedPositions: 3,
+      pagesPerSide: 2,
+      pagesPerSheet: 4,
+    });
+
+    expect(formatExportFilenames('Study_Guide.pdf', { columns: 4, rows: 2 }, 'booklet')).toEqual({
+      combined: 'Study_Guide_A5_Booklet.pdf',
+      fronts: 'Study_Guide_A5_Booklet_Fronts.pdf',
+      backs: 'Study_Guide_A5_Booklet_Backs.pdf',
+    });
+  });
+
+  it('produces exact A5 portrait slots on A4 Landscape and scales A4 inputs by 1/sqrt(2)', () => {
+    const bookletGrid = computeBookletGrid();
+    expect(bookletGrid.sheetWidthMm).toBe(297);
+    expect(bookletGrid.sheetHeightMm).toBe(210);
+    expect(bookletGrid.columns).toBe(2);
+    expect(bookletGrid.rows).toBe(1);
+    expect(bookletGrid.cellWidthMm).toBe(148.5);
+    expect(bookletGrid.cellHeightMm).toBe(210);
+    expect(bookletGrid.cells[0].mm).toEqual({ x: 0, yFromTop: 0, width: 148.5, height: 210 });
+    expect(bookletGrid.cells[1].mm).toEqual({ x: 148.5, yFromTop: 0, width: 148.5, height: 210 });
+
+    const a4WidthPt = mmToPt(210);
+    const a4HeightPt = mmToPt(297);
+    const transformRight = computePdfDrawTransform(a4WidthPt, a4HeightPt, 0, bookletGrid.cells[1].pt);
+    expect(transformRight.xScale).toBeCloseTo(Math.SQRT1_2, 4);
+    expect(transformRight.yScale).toBeCloseTo(Math.SQRT1_2, 4);
+    expect(transformRight.x).toBeCloseTo(bookletGrid.sheetWidthPt / 2, 1);
+    expect(transformRight.y).toBeCloseTo(0, 3);
+  });
+});
+
+describe('Column and row spacing (gutters)', () => {
+  it('subtracts inter-column and inter-row gaps cleanly from cell sizes and preserves outer edges', () => {
+    const margins = { top: 5, bottom: 5, left: 5, right: 5 };
+    const spacing = { columnGap: 6, rowGap: 10 };
+    const val = validateMargins(margins, { columns: 4, rows: 2 }, 'landscape', spacing);
+
+    expect(val.valid).toBe(true);
+    expect(val.usableWidthMm).toBe(287);
+    expect(val.usableHeightMm).toBe(200);
+    expect(val.columnGapMm).toBe(6);
+    expect(val.rowGapMm).toBe(10);
+    expect(val.cellWidthMm).toBeCloseTo((287 - 3 * 6) / 4, 6); // 67.25
+    expect(val.cellHeightMm).toBeCloseTo((200 - 10) / 2, 6); // 95
+
+    const grid = computeCellGrid(margins, { columns: 4, rows: 2 }, 'landscape', spacing);
+    // Horizontal gap between Col 1 (idx 0) and Col 2 (idx 1)
+    expect(grid.cells[1].mm.x - (grid.cells[0].mm.x + grid.cells[0].mm.width)).toBeCloseTo(6, 6);
+    // Last column right edge aligns with 297 - 5 = 292 mm
+    const r1c4 = grid.cells[3];
+    expect(r1c4.mm.x + r1c4.mm.width).toBeCloseTo(292, 6);
+    // Vertical gap between Row 1 (idx 0) and Row 2 (idx 4)
+    expect(grid.cells[4].mm.yFromTop - (grid.cells[0].mm.yFromTop + grid.cells[0].mm.height)).toBeCloseTo(10, 6);
+    // Row 2 bottom edge aligns with 210 - 5 = 205 mm
+    expect(grid.cells[7].mm.yFromTop + grid.cells[7].mm.height).toBeCloseTo(205, 6);
+
+    // PDF point coordinates match symmetric gaps too
+    expect(grid.cells[1].pt.x - (grid.cells[0].pt.x + grid.cells[0].pt.width)).toBeCloseTo(
+      mmToPt(6),
+      5
+    );
+    expect(
+      grid.cells[0].pt.yFromBottom - (grid.cells[4].pt.yFromBottom + grid.cells[4].pt.height)
+    ).toBeCloseTo(mmToPt(10), 5);
+  });
+
+  it('rejects negative or excessive spacing while allowing columnGap on 1-column grids', () => {
+    const margins = DEFAULT_MARGINS_MM;
+    expect(
+      validateMargins(margins, { columns: 4, rows: 2 }, 'landscape', { columnGap: -1, rowGap: 0 }).valid
+    ).toBe(false);
+    expect(
+      validateMargins(margins, { columns: 4, rows: 2 }, 'landscape', {
+        columnGap: Number.NaN,
+        rowGap: 0,
+      }).valid
+    ).toBe(false);
+    // 3 * 100 = 300 >= 287 mm usable width -> invalid
+    const tooWide = validateMargins(margins, { columns: 4, rows: 2 }, 'landscape', {
+      columnGap: 100,
+      rowGap: 0,
+    });
+    expect(tooWide.valid).toBe(false);
+    expect(tooWide.spacingErrors.columnGap).toBeDefined();
+
+    // 1 column has 0 horizontal gaps -> columnGap is ignored safely
+    expect(
+      validateMargins(margins, { columns: 1, rows: 2 }, 'landscape', {
+        columnGap: 50,
+        rowGap: 10,
+      }).valid
+    ).toBe(true);
   });
 });

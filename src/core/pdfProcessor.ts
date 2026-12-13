@@ -10,19 +10,27 @@ import {
   PDFPage,
   PDFStream,
   degrees,
+  rgb,
 } from 'pdf-lib';
 import {
+  BookletOptions,
   CellAssignment,
   CombinedOrder,
+  DEFAULT_BOOKLET_OPTIONS,
   DEFAULT_GRID_CONFIG,
+  DEFAULT_SPACING_MM,
   ExportMode,
   GridConfig,
+  ImpositionKind,
   MarginConfig,
   PaperOrientation,
   PhysicalSheetPlan,
   QuadrantRotation,
+  SpacingConfig,
+  computeBookletGrid,
   computeCellGrid,
   computePdfDrawTransform,
+  mmToPt,
   normalizeRotation,
   validateMargins,
 } from './imposition';
@@ -471,8 +479,11 @@ export interface ExportImposedPdfOptions {
   pageSpecs: SourcePageSpec[];
   plan: PhysicalSheetPlan[];
   margins: MarginConfig;
+  spacing?: SpacingConfig;
   grid?: GridConfig;
   orientation?: PaperOrientation;
+  impositionKind?: ImpositionKind;
+  bookletOptions?: BookletOptions;
   mode: ExportMode;
   combinedOrder?: CombinedOrder;
   onProgress?: (progress: ExportProgress) => void;
@@ -488,20 +499,30 @@ export async function exportImposedPdf(
     pageSpecs,
     plan,
     margins,
+    spacing = DEFAULT_SPACING_MM,
     grid: gridConfig = DEFAULT_GRID_CONFIG,
     orientation = 'landscape',
+    impositionKind = 'grid',
+    bookletOptions = DEFAULT_BOOKLET_OPTIONS,
     mode,
     combinedOrder = 'interleaved',
     onProgress,
     signal,
   } = options;
 
-  const marginValidation = validateMargins(margins, gridConfig, orientation);
-  if (!marginValidation.valid) {
-    throw new PdfProcessingError(
-      'EXPORT_FAILED',
-      marginValidation.summaryError ?? 'Margin or grid settings are invalid.'
+  if (impositionKind === 'grid') {
+    const marginValidation = validateMargins(
+      margins,
+      gridConfig,
+      orientation,
+      spacing
     );
+    if (!marginValidation.valid) {
+      throw new PdfProcessingError(
+        'EXPORT_FAILED',
+        marginValidation.summaryError ?? 'Margin or grid settings are invalid.'
+      );
+    }
   }
 
   if (plan.length === 0 || pageSpecs.length === 0) {
@@ -519,7 +540,10 @@ export async function exportImposedPdf(
 
   checkAborted();
 
-  const grid = computeCellGrid(margins, gridConfig, orientation);
+  const grid =
+    impositionKind === 'booklet'
+      ? computeBookletGrid()
+      : computeCellGrid(margins, gridConfig, orientation, spacing);
   const jobs = buildOutputJobList(plan, mode, combinedOrder);
 
   const neededPageNumbers: number[] = [];
@@ -561,7 +585,11 @@ export async function exportImposedPdf(
 
     const baseName = fileName.replace(/\.pdf$/i, '') || 'Document';
     const nUp = gridConfig.columns * gridConfig.rows;
-    targetDoc.setTitle(`${baseName} (${nUp}-UP Imposed)`);
+    targetDoc.setTitle(
+      impositionKind === 'booklet'
+        ? `${baseName} (A5 Booklet 2-Up)`
+        : `${baseName} (${nUp}-UP Imposed)`
+    );
     targetDoc.setCreator('N-UP PDF Imposer');
     targetDoc.setProducer('N-UP PDF Imposer (pdf-lib)');
 
@@ -646,6 +674,34 @@ export async function exportImposedPdf(
           yScale: transform.yScale,
           rotate: degrees(transform.rotateDegrees),
         });
+      }
+
+      if (impositionKind === 'booklet' && bookletOptions.drawFoldMarks) {
+        const centerX = grid.sheetWidthPt / 2;
+        const tickLen = mmToPt(4);
+        const markColor = rgb(0.4, 0.4, 0.4);
+        outPage.drawLine({
+          start: { x: centerX, y: 0 },
+          end: { x: centerX, y: tickLen },
+          thickness: 0.5,
+          color: markColor,
+          opacity: 0.85,
+        });
+        outPage.drawLine({
+          start: { x: centerX, y: grid.sheetHeightPt - tickLen },
+          end: { x: centerX, y: grid.sheetHeightPt },
+          thickness: 0.5,
+          color: markColor,
+          opacity: 0.85,
+        });
+      }
+
+      if (
+        impositionKind === 'booklet' &&
+        job.side === 'back' &&
+        bookletOptions.duplexMode === 'long-edge'
+      ) {
+        outPage.setRotation(degrees(180));
       }
 
       completedSteps++;

@@ -433,6 +433,19 @@ body {
   gap: 10px;
 }
 
+.spacing-fieldset {
+  margin-block-start: 14px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--hairline);
+}
+
+.spacing-fieldset legend {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  margin-block-end: 8px;
+}
+
 .margins-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -603,6 +616,89 @@ body {
   border: 1px solid var(--hairline);
   font-size: 0.75rem;
   color: var(--ink-secondary);
+}
+
+.booklet-mode-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+  margin-block: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--hairline-strong);
+  background: var(--bg-page);
+  color: var(--ink-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+
+.booklet-mode-btn:hover {
+  background: var(--bg-raised);
+}
+
+.booklet-mode-btn[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.booklet-mode-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.booklet-mode-top .panel-badge {
+  white-space: nowrap;
+  flex: none;
+}
+
+.booklet-mode-top strong {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: inherit;
+}
+
+.booklet-mode-btn small {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--ink-secondary);
+}
+
+.booklet-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-block-start: 4px;
+}
+
+.booklet-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--hairline);
+  background: var(--bg-page);
+  font-size: 0.8125rem;
+  color: var(--ink-primary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.booklet-checkbox-row input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex: none;
+}
+
+.booklet-checkbox-row small {
+  color: var(--ink-muted);
 }
 
 .preset-btn {
@@ -1188,6 +1284,48 @@ progress::-moz-progress-bar {
   position: absolute;
   inset: 0;
   z-index: 1;
+}
+
+.cells-layer.is-booklet-back-rotated {
+  transform: rotate(180deg);
+}
+
+.cells-layer.is-booklet-back-rotated .cell-guide-chrome,
+.cells-layer.is-booklet-back-rotated .cell-empty-label {
+  transform: rotate(180deg);
+}
+
+.booklet-fold-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  border-inline-start: 1px dashed rgba(185, 56, 10, 0.55);
+  pointer-events: none;
+}
+
+.booklet-fold-marks-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.booklet-fold-tick {
+  position: absolute;
+  left: 50%;
+  width: 1px;
+  height: 14px;
+  background: #4b4945;
+  transform: translateX(-50%);
+}
+
+.booklet-fold-tick-top {
+  top: 0;
+}
+
+.booklet-fold-tick-bottom {
+  bottom: 0;
 }
 
 .sheet-cell {

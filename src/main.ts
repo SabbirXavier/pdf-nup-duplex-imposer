@@ -6,22 +6,30 @@ import '@fontsource/ibm-plex-mono/500.css';
 import './styles/app.css';
 
 import {
+  BookletOptions,
   CombinedOrder,
+  DEFAULT_BOOKLET_OPTIONS,
   DEFAULT_GRID_CONFIG,
   DEFAULT_MARGINS_MM,
+  DEFAULT_SPACING_MM,
   ExportMode,
   GridConfig,
   GridValidation,
+  ImpositionKind,
   MarginConfig,
   MarginSide,
   MarginValidation,
   PaperOrientation,
   PhysicalSheetPlan,
   SheetSide,
+  SpacingConfig,
+  SpacingField,
+  buildBookletPlan,
   buildImpositionPlan,
   formatExportFilenames,
   formatFileSize,
   getSheetDimensionsMm,
+  summarizeBooklet,
   summarizeImposition,
   validateGridConfig,
   validateMargins,
@@ -39,10 +47,13 @@ interface AppState {
   sourceBytes: Uint8Array | null;
   inspection: SourcePdfInspection | null;
   plan: PhysicalSheetPlan[];
+  impositionKind: ImpositionKind;
+  bookletOptions: BookletOptions;
   gridConfig: GridConfig;
   gridValidation: GridValidation;
   orientation: PaperOrientation;
   margins: MarginConfig;
+  spacing: SpacingConfig;
   marginValidation: MarginValidation;
   activeSheetIndex: number;
   activeSide: SheetSide;
@@ -58,11 +69,19 @@ const state: AppState = {
   sourceBytes: null,
   inspection: null,
   plan: [],
+  impositionKind: 'grid',
+  bookletOptions: { ...DEFAULT_BOOKLET_OPTIONS },
   gridConfig: { ...DEFAULT_GRID_CONFIG },
   gridValidation: validateGridConfig(DEFAULT_GRID_CONFIG),
   orientation: 'landscape',
   margins: { ...DEFAULT_MARGINS_MM },
-  marginValidation: validateMargins(DEFAULT_MARGINS_MM, DEFAULT_GRID_CONFIG, 'landscape'),
+  spacing: { ...DEFAULT_SPACING_MM },
+  marginValidation: validateMargins(
+    DEFAULT_MARGINS_MM,
+    DEFAULT_GRID_CONFIG,
+    'landscape',
+    DEFAULT_SPACING_MM
+  ),
   activeSheetIndex: 0,
   activeSide: 'front',
   combinedOrder: 'interleaved',
@@ -104,8 +123,16 @@ const dashMarginsSummary = document.getElementById('dash-margins-summary') as HT
 const dashUnusedPositions = document.getElementById('dash-unused-positions') as HTMLElement;
 const pdfNoticesList = document.getElementById('pdf-notices-list') as HTMLUListElement;
 
-// Grid & Orientation Controls
+// Grid, Booklet & Orientation Controls
 const layoutNupBadge = document.getElementById('layout-nup-badge') as HTMLSpanElement;
+const bookletModeBtn = document.getElementById('booklet-mode-btn') as HTMLButtonElement;
+const bookletOptionsPanel = document.getElementById('booklet-options-panel') as HTMLDivElement;
+const bookletDuplexRadios = Array.from(
+  document.querySelectorAll<HTMLInputElement>('input[name="booklet-duplex"]')
+);
+const bookletFoldMarksCheckbox = document.getElementById('booklet-fold-marks') as HTMLInputElement;
+const marginsPanelCard = document.getElementById('margins-panel-card') as HTMLElement;
+const guideFlipInstruction = document.getElementById('guide-flip-instruction') as HTMLParagraphElement;
 const gridForm = document.getElementById('grid-form') as HTMLFormElement;
 const gridColsInput = document.getElementById('grid-columns') as HTMLInputElement;
 const gridRowsInput = document.getElementById('grid-rows') as HTMLInputElement;
@@ -137,6 +164,17 @@ const marginErrorEls: Record<MarginSide, HTMLDivElement> = {
 };
 const marginPresetBtns = Array.from(
   document.querySelectorAll<HTMLButtonElement>('[data-margin-preset]')
+);
+const spacingInputs: Record<SpacingField, HTMLInputElement> = {
+  columnGap: document.getElementById('spacing-col-gap') as HTMLInputElement,
+  rowGap: document.getElementById('spacing-row-gap') as HTMLInputElement,
+};
+const spacingErrorEls: Record<SpacingField, HTMLDivElement> = {
+  columnGap: document.getElementById('spacing-col-error') as HTMLDivElement,
+  rowGap: document.getElementById('spacing-row-error') as HTMLDivElement,
+};
+const spacingPresetBtns = Array.from(
+  document.querySelectorAll<HTMLButtonElement>('[data-spacing-preset]')
 );
 const marginSummaryAlert = document.getElementById('margin-summary-alert') as HTMLDivElement;
 const marginWarningAlert = document.getElementById('margin-warning-alert') as HTMLDivElement;
@@ -187,6 +225,7 @@ politeAnnouncer.className = 'visually-hidden';
 document.body.append(politeAnnouncer);
 let announceTimer: number | undefined;
 const touchedMargins = new Set<MarginSide>();
+const touchedSpacing = new Set<SpacingField>();
 const touchedGrid = new Set<'columns' | 'rows'>();
 
 function announceLater(message: string): void {
@@ -245,12 +284,13 @@ function updateStatusPill(): void {
     statusPill.textContent = 'Waiting for PDF';
     return;
   }
-  if (!state.gridValidation.valid) {
+  const isBooklet = state.impositionKind === 'booklet';
+  if (!isBooklet && !state.gridValidation.valid) {
     statusPill.dataset.state = 'error';
     statusPill.textContent = 'Invalid grid';
     return;
   }
-  if (!state.marginValidation.valid) {
+  if (!isBooklet && !state.marginValidation.valid) {
     statusPill.dataset.state = 'error';
     statusPill.textContent = 'Invalid margins';
     return;
@@ -260,12 +300,14 @@ function updateStatusPill(): void {
 }
 
 function updateExportButtons(): void {
+  const isBooklet = state.impositionKind === 'booklet';
+  const layoutValid =
+    isBooklet || (state.gridValidation.valid && state.marginValidation.valid);
   const canExport =
     Boolean(state.sourceBytes) &&
     Boolean(state.inspection) &&
     state.plan.length > 0 &&
-    state.gridValidation.valid &&
-    state.marginValidation.valid &&
+    layoutValid &&
     !state.isLoadingPdf &&
     !state.isExporting;
 
@@ -274,7 +316,34 @@ function updateExportButtons(): void {
   exportBacksBtn.disabled = !canExport;
 }
 
+function syncLayoutModeVisibility(): void {
+  const isBooklet = state.impositionKind === 'booklet';
+  bookletModeBtn.setAttribute('aria-pressed', String(isBooklet));
+  bookletOptionsPanel.hidden = !isBooklet;
+  gridForm.hidden = isBooklet;
+  marginsPanelCard.hidden = isBooklet;
+}
+
 function updateLayoutMeta(): void {
+  syncLayoutModeVisibility();
+
+  if (state.impositionKind === 'booklet') {
+    const isLongEdge = state.bookletOptions.duplexMode === 'long-edge';
+    layoutNupBadge.textContent = '2-UP BOOKLET';
+    headerPaperChip.textContent = 'A4 Landscape · 297 × 210 mm';
+    headerGridChip.textContent = 'A5 Booklet (2-Up Fold) · 4 pages/sheet';
+    guideArrangementChip.textContent = 'Booklet · Saddle-Stitch (2-Up A5)';
+    dashLayoutSummary.textContent = 'A5 Booklet · A4 Landscape';
+    guideFlipInstruction.textContent = isLongEdge
+      ? 'Flip on Long Edge selected: even back pages are pre-rotated 180° so tumbling over the 297 mm horizontal edge keeps facing spreads right-side up. Fold along the vertical 148.5 mm center line.'
+      : 'Flip on Short Edge selected (standard booklet): turn sheets over the 210 mm vertical short edge, then fold the stack down the center at 148.5 mm.';
+
+    for (const btn of gridPresetBtns) {
+      btn.setAttribute('aria-pressed', 'false');
+    }
+    return;
+  }
+
   const { columns, rows } = state.gridConfig;
   const nUp = columns * rows;
   const pagesPerSheet = nUp * 2;
@@ -290,6 +359,8 @@ function updateLayoutMeta(): void {
   gridCapacityReadout.textContent = `${nUp} page${nUp === 1 ? '' : 's'} per side · ${pagesPerSheet} page${
     pagesPerSheet === 1 ? '' : 's'
   } per physical sheet`;
+  guideFlipInstruction.textContent =
+    'For A4 Landscape, turn the sheet top-to-bottom over its 297 mm horizontal edge. For A4 Portrait, turn left-to-right over its 297 mm vertical edge.';
 
   for (const btn of gridPresetBtns) {
     const c = Number(btn.dataset.cols);
@@ -299,6 +370,52 @@ function updateLayoutMeta(): void {
 }
 
 function updatePrintingDiagram(): void {
+  if (state.impositionKind === 'booklet') {
+    const sampleSheet = buildBookletPlan(4)[0];
+    diagramDimsLabel.textContent = '297 × 210 mm';
+    diagramFlipLabel.textContent =
+      state.bookletOptions.duplexMode === 'long-edge'
+        ? 'Flip over 297 mm long edge (Back pre-rotated 180°)'
+        : 'Flip over 210 mm short edge (Booklet half-fold)';
+
+    diagramFrontGrid.style.gridTemplateColumns = 'repeat(2, minmax(0, 1fr))';
+    diagramBackGrid.style.gridTemplateColumns = 'repeat(2, minmax(0, 1fr))';
+
+    const renderBookletCells = (
+      container: HTMLElement,
+      pageNums: (number | null)[]
+    ) => {
+      const frag = document.createDocumentFragment();
+      for (const num of pageNums) {
+        const div = document.createElement('div');
+        div.className = 'diagram-cell';
+        div.style.aspectRatio = '148.5 / 210';
+        if (num === 1 || num === 2) div.classList.add('diagram-pair-a');
+        else if (num === 3 || num === 4) div.classList.add('diagram-pair-b');
+        if (num !== null) {
+          const span = document.createElement('span');
+          span.className = 'mono';
+          span.textContent = String(num);
+          div.append(span);
+        }
+        frag.append(div);
+      }
+      container.replaceChildren(frag);
+    };
+
+    renderBookletCells(
+      diagramFrontGrid,
+      sampleSheet.front.map((c) => c.rawPageNumber)
+    );
+    renderBookletCells(
+      diagramBackGrid,
+      sampleSheet.back.map((c) => c.rawPageNumber)
+    );
+    diagramCaption.innerHTML =
+      'Sample 4-page booklet: fold vertically at 148.5 mm — <strong>1</strong> is the cover backing onto <strong>2</strong>, and <strong>4</strong> backs onto <strong>3</strong>.';
+    return;
+  }
+
   const { columns, rows } = state.gridConfig;
   const pagesPerSide = columns * rows;
   const sampleSheet = buildImpositionPlan(
@@ -365,8 +482,14 @@ function updatePrintingDiagram(): void {
 }
 
 function updateDashboard(): void {
+  const isBooklet = state.impositionKind === 'booklet';
   updateLayoutMeta();
-  dashMarginsSummary.textContent = `${state.margins.top} / ${state.margins.bottom} / ${state.margins.left} / ${state.margins.right} mm`;
+  const hasGap = state.spacing.columnGap > 0 || state.spacing.rowGap > 0;
+  dashMarginsSummary.textContent = isBooklet
+    ? 'Source margins kept'
+    : hasGap
+      ? `${state.margins.top}/${state.margins.bottom}/${state.margins.left}/${state.margins.right} · Gap ${state.spacing.columnGap}×${state.spacing.rowGap} mm`
+      : `${state.margins.top} / ${state.margins.bottom} / ${state.margins.left} / ${state.margins.right} mm`;
 
   if (!state.inspection) {
     dashOriginalPages.textContent = '—';
@@ -384,7 +507,9 @@ function updateDashboard(): void {
     return;
   }
 
-  const summary = summarizeImposition(state.inspection.pageCount, state.gridConfig);
+  const summary = isBooklet
+    ? summarizeBooklet(state.inspection.pageCount)
+    : summarizeImposition(state.inspection.pageCount, state.gridConfig);
   dashOriginalPages.textContent = String(summary.originalPages);
   dashPhysicalSheets.textContent = String(summary.physicalSheets);
   dashFrontSides.textContent = String(summary.frontSides);
@@ -414,32 +539,46 @@ function updateDashboard(): void {
 }
 
 function rebuildPlan(): void {
-  if (!state.inspection || !state.gridValidation.valid) {
+  const isBooklet = state.impositionKind === 'booklet';
+  if (!state.inspection || (!isBooklet && !state.gridValidation.valid)) {
     state.plan = [];
     state.activeSheetIndex = 0;
     return;
   }
-  state.plan = buildImpositionPlan(
-    state.inspection.pageCount,
-    state.gridConfig,
-    state.orientation
-  );
+  state.plan = isBooklet
+    ? buildBookletPlan(state.inspection.pageCount)
+    : buildImpositionPlan(
+        state.inspection.pageCount,
+        state.gridConfig,
+        state.orientation
+      );
   if (state.activeSheetIndex >= state.plan.length) {
     state.activeSheetIndex = Math.max(0, state.plan.length - 1);
   }
 }
 
+function getBookletSheetPagesLabel(sheet: PhysicalSheetPlan): string {
+  const pages = [...sheet.front, ...sheet.back]
+    .map((c) => c.pageNumber)
+    .filter((p): p is number => p !== null)
+    .sort((a, b) => a - b);
+  return pages.length > 0 ? pages.join(', ') : 'Blank';
+}
+
 function updateSheetNavigation(): void {
   const totalSheets = state.plan.length;
+  const isBooklet = state.impositionKind === 'booklet';
 
   if (totalSheets === 0) {
-    const pagesPerSheet = state.gridConfig.columns * state.gridConfig.rows * 2;
+    const pagesPerSheet = isBooklet ? 4 : state.gridConfig.columns * state.gridConfig.rows * 2;
     prevSheetBtn.disabled = true;
     nextSheetBtn.disabled = true;
     sheetCounter.textContent = 'Sample sheet';
     sheetSelect.hidden = true;
     sheetSelect.replaceChildren();
-    previewSheetRange.textContent = `Pages 1–${pagesPerSheet} (preview template)`;
+    previewSheetRange.textContent = isBooklet
+      ? 'Pages 1–4 (sample booklet sheet)'
+      : `Pages 1–${pagesPerSheet} (preview template)`;
     return;
   }
 
@@ -453,8 +592,11 @@ function updateSheetNavigation(): void {
   prevSheetBtn.disabled = state.activeSheetIndex <= 0;
   nextSheetBtn.disabled = state.activeSheetIndex >= totalSheets - 1;
   sheetCounter.textContent = `Sheet ${sheet.sheetNumber} of ${totalSheets}`;
-  previewSheetRange.textContent =
-    start === end ? `Original page ${start}` : `Original pages ${start}–${end}`;
+  previewSheetRange.textContent = isBooklet
+    ? `Original pages ${getBookletSheetPagesLabel(sheet)}`
+    : start === end
+      ? `Original page ${start}`
+      : `Original pages ${start}–${end}`;
 
   if (totalSheets > 1) {
     sheetSelect.hidden = false;
@@ -466,7 +608,9 @@ function updateSheetNavigation(): void {
       );
       const opt = document.createElement('option');
       opt.value = String(s.sheetIndex);
-      opt.textContent = `Sheet ${s.sheetNumber} (p. ${s.startPage}–${sEnd})`;
+      opt.textContent = isBooklet
+        ? `Sheet ${s.sheetNumber} (p. ${getBookletSheetPagesLabel(s)})`
+        : `Sheet ${s.sheetNumber} (p. ${s.startPage}–${sEnd})`;
       sheetSelect.append(opt);
     }
     sheetSelect.value = String(state.activeSheetIndex);
@@ -476,7 +620,8 @@ function updateSheetNavigation(): void {
 }
 
 function renderPreview(): void {
-  if (!state.gridValidation.valid || !state.marginValidation.valid) {
+  const isBooklet = state.impositionKind === 'booklet';
+  if (!isBooklet && (!state.gridValidation.valid || !state.marginValidation.valid)) {
     return;
   }
   sheetRenderer.render({
@@ -484,8 +629,11 @@ function renderPreview(): void {
     plan: state.plan,
     activeSheetIndex: state.activeSheetIndex,
     margins: state.margins,
+    spacing: state.spacing,
     gridConfig: state.gridConfig,
     orientation: state.orientation,
+    impositionKind: state.impositionKind,
+    bookletOptions: state.bookletOptions,
     showGuides: state.showGuides,
     previewService,
   });
@@ -546,6 +694,19 @@ function readMarginInputs(): MarginConfig {
   };
 }
 
+function readSpacingInputs(): SpacingConfig {
+  const parseField = (input: HTMLInputElement): number => {
+    const raw = input.value.trim();
+    if (raw === '') return Number.NaN;
+    return Number(raw);
+  };
+
+  return {
+    columnGap: parseField(spacingInputs.columnGap),
+    rowGap: parseField(spacingInputs.rowGap),
+  };
+}
+
 function syncPresetButtons(margins: MarginConfig): void {
   for (const btn of marginPresetBtns) {
     const presetVal = Number(btn.dataset.marginPreset);
@@ -554,6 +715,14 @@ function syncPresetButtons(margins: MarginConfig): void {
       margins.bottom === presetVal &&
       margins.left === presetVal &&
       margins.right === presetVal;
+    btn.setAttribute('aria-pressed', String(matches));
+  }
+}
+
+function syncSpacingPresetButtons(spacing: SpacingConfig): void {
+  for (const btn of spacingPresetBtns) {
+    const presetVal = Number(btn.dataset.spacingPreset);
+    const matches = spacing.columnGap === presetVal && spacing.rowGap === presetVal;
     btn.setAttribute('aria-pressed', String(matches));
   }
 }
@@ -586,10 +755,34 @@ function applyMarginValidationUI(
     }
   }
 
-  if (
-    Object.keys(validation.fieldErrors).length > 0 &&
-    (options.revealAll || touchedMargins.size > 0)
-  ) {
+  for (const gapKey of ['columnGap', 'rowGap'] as SpacingField[]) {
+    const input = spacingInputs[gapKey];
+    const errorEl = spacingErrorEls[gapKey];
+    const msg = validation.spacingErrors[gapKey] ?? '';
+    const shouldShow =
+      Boolean(msg) && (options.revealAll || touchedSpacing.has(gapKey));
+
+    input.setCustomValidity(msg);
+
+    if (shouldShow) {
+      input.classList.add('user-invalid-fallback');
+      input.setAttribute('aria-invalid', 'true');
+      errorEl.textContent = msg;
+      linkFieldError(input, true);
+    } else {
+      input.classList.remove('user-invalid-fallback');
+      input.setAttribute('aria-invalid', 'false');
+      errorEl.textContent = '';
+      linkFieldError(input, false);
+    }
+  }
+
+  const hasAnyErrors =
+    Object.keys(validation.fieldErrors).length > 0 ||
+    Object.keys(validation.spacingErrors).length > 0;
+  const hasAnyTouched = touchedMargins.size > 0 || touchedSpacing.size > 0;
+
+  if (hasAnyErrors && (options.revealAll || hasAnyTouched)) {
     marginSummaryAlert.textContent = validation.summaryError ?? '';
     marginSummaryAlert.hidden = !validation.summaryError;
     if (options.announce && validation.summaryError) {
@@ -612,22 +805,38 @@ function applyMarginValidationUI(
     usableAreaReadout.textContent = `${validation.usableWidthMm.toFixed(1)} × ${validation.usableHeightMm.toFixed(1)} mm`;
     cellAreaReadout.textContent = `${validation.cellWidthMm.toFixed(1)} × ${validation.cellHeightMm.toFixed(1)} mm`;
   } else {
-    usableAreaReadout.textContent = 'Invalid margins';
+    usableAreaReadout.textContent =
+      Object.keys(validation.fieldErrors).length > 0
+        ? 'Invalid margins'
+        : `${validation.usableWidthMm.toFixed(1)} × ${validation.usableHeightMm.toFixed(1)} mm`;
     cellAreaReadout.textContent = '—';
   }
 }
 
 function handleMarginsUpdated(options: { revealAll?: boolean; announce?: boolean } = {}): void {
-  const candidate = readMarginInputs();
-  const validation = validateMargins(candidate, state.gridConfig, state.orientation);
+  const candidateMargins = readMarginInputs();
+  const candidateSpacing = readSpacingInputs();
+  const validation = validateMargins(
+    candidateMargins,
+    state.gridConfig,
+    state.orientation,
+    candidateSpacing
+  );
   state.marginValidation = validation;
 
-  if (Object.keys(validation.fieldErrors).length === 0) {
-    state.margins = candidate;
-    syncPresetButtons(candidate);
+  const marginsOk = Object.keys(validation.fieldErrors).length === 0;
+  const spacingOk = Object.keys(validation.spacingErrors).length === 0;
+  if (marginsOk) {
+    state.margins = candidateMargins;
+  }
+  if (spacingOk) {
+    state.spacing = candidateSpacing;
+  }
+  syncPresetButtons(candidateMargins);
+  syncSpacingPresetButtons(candidateSpacing);
+
+  if (validation.valid) {
     renderPreview();
-  } else {
-    syncPresetButtons(candidate);
   }
 
   applyMarginValidationUI(validation, options);
@@ -690,6 +899,7 @@ function applyGridValidationUI(
 function handleGridOrOrientationUpdated(
   options: { revealAll?: boolean; announce?: boolean } = {}
 ): void {
+  state.impositionKind = 'grid';
   const colsRaw = gridColsInput.value.trim();
   const rowsRaw = gridRowsInput.value.trim();
   const candidateGrid: GridConfig = {
@@ -709,7 +919,8 @@ function handleGridOrOrientationUpdated(
     state.marginValidation = validateMargins(
       state.margins,
       state.gridConfig,
-      state.orientation
+      state.orientation,
+      state.spacing
     );
     applyMarginValidationUI(state.marginValidation);
     rebuildPlan();
@@ -736,6 +947,14 @@ function setAllMargins(valueMm: number): void {
     marginInputs[side].value = String(valueMm);
     touchedMargins.add(side);
   }
+  handleMarginsUpdated({ revealAll: true });
+}
+
+function setAllSpacing(valueMm: number): void {
+  spacingInputs.columnGap.value = String(valueMm);
+  spacingInputs.rowGap.value = String(valueMm);
+  touchedSpacing.add('columnGap');
+  touchedSpacing.add('rowGap');
   handleMarginsUpdated({ revealAll: true });
 }
 
@@ -886,28 +1105,36 @@ async function runExport(mode: ExportMode): Promise<void> {
     return;
   }
 
-  handleGridOrOrientationUpdated({ revealAll: true, announce: true });
-  handleMarginsUpdated({ revealAll: true, announce: true });
+  const isBooklet = state.impositionKind === 'booklet';
+  if (!isBooklet) {
+    handleGridOrOrientationUpdated({ revealAll: true, announce: true });
+    handleMarginsUpdated({ revealAll: true, announce: true });
 
-  if (!state.gridValidation.valid) {
-    gridColsInput.focus();
-    showExportError(
-      state.gridValidation.error ?? 'Fix invalid grid rows/columns before exporting.'
-    );
-    return;
-  }
-
-  if (!state.marginValidation.valid) {
-    const firstInvalid = (['top', 'bottom', 'left', 'right'] as MarginSide[]).find(
-      (side) => Boolean(state.marginValidation.fieldErrors[side])
-    );
-    if (firstInvalid) {
-      marginInputs[firstInvalid].focus();
+    if (!state.gridValidation.valid) {
+      gridColsInput.focus();
+      showExportError(
+        state.gridValidation.error ?? 'Fix invalid grid rows/columns before exporting.'
+      );
+      return;
     }
-    showExportError(
-      state.marginValidation.summaryError ?? 'Fix invalid margin values before exporting.'
-    );
-    return;
+
+    if (!state.marginValidation.valid) {
+      const firstInvalidMargin = (['top', 'bottom', 'left', 'right'] as MarginSide[]).find(
+        (side) => Boolean(state.marginValidation.fieldErrors[side])
+      );
+      const firstInvalidSpacing = (['columnGap', 'rowGap'] as SpacingField[]).find(
+        (gapKey) => Boolean(state.marginValidation.spacingErrors[gapKey])
+      );
+      if (firstInvalidMargin) {
+        marginInputs[firstInvalidMargin].focus();
+      } else if (firstInvalidSpacing) {
+        spacingInputs[firstInvalidSpacing].focus();
+      }
+      showExportError(
+        state.marginValidation.summaryError ?? 'Fix invalid margin or spacing values before exporting.'
+      );
+      return;
+    }
   }
 
   state.isExporting = true;
@@ -921,7 +1148,11 @@ async function runExport(mode: ExportMode): Promise<void> {
   exportProgressLabel.textContent = 'Starting imposition...';
   cancelExportBtn.hidden = false;
 
-  const filenames = formatExportFilenames(state.inspection.fileName, state.gridConfig);
+  const filenames = formatExportFilenames(
+    state.inspection.fileName,
+    state.gridConfig,
+    state.impositionKind
+  );
   const targetFilename = filenames[mode];
 
   try {
@@ -931,8 +1162,11 @@ async function runExport(mode: ExportMode): Promise<void> {
       pageSpecs: state.inspection.pageSpecs,
       plan: state.plan,
       margins: state.margins,
+      spacing: state.spacing,
       grid: state.gridConfig,
       orientation: state.orientation,
+      impositionKind: state.impositionKind,
+      bookletOptions: state.bookletOptions,
       mode,
       combinedOrder: state.combinedOrder,
       signal: exportAbortController.signal,
@@ -1081,6 +1315,41 @@ for (const radio of orientationRadios) {
   });
 }
 
+function activateBookletMode(): void {
+  state.impositionKind = 'booklet';
+  rebuildPlan();
+  updateDashboard();
+  updateSheetNavigation();
+  updatePrintingDiagram();
+  renderPreview();
+}
+
+bookletModeBtn.addEventListener('click', () => {
+  activateBookletMode();
+});
+
+for (const radio of bookletDuplexRadios) {
+  radio.addEventListener('change', () => {
+    if (radio.checked) {
+      state.bookletOptions = {
+        ...state.bookletOptions,
+        duplexMode: radio.value === 'long-edge' ? 'long-edge' : 'short-edge',
+      };
+      updateLayoutMeta();
+      updatePrintingDiagram();
+      renderPreview();
+    }
+  });
+}
+
+bookletFoldMarksCheckbox.addEventListener('change', () => {
+  state.bookletOptions = {
+    ...state.bookletOptions,
+    drawFoldMarks: bookletFoldMarksCheckbox.checked,
+  };
+  renderPreview();
+});
+
 // Event Wiring: Margins
 marginsForm.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -1107,8 +1376,36 @@ for (const btn of marginPresetBtns) {
   });
 }
 
+for (const gapKey of ['columnGap', 'rowGap'] as SpacingField[]) {
+  const input = spacingInputs[gapKey];
+  input.addEventListener('input', () => {
+    handleMarginsUpdated({ revealAll: false, announce: false });
+  });
+  input.addEventListener('blur', () => {
+    touchedSpacing.add(gapKey);
+    handleMarginsUpdated({ revealAll: false, announce: true });
+  });
+}
+
+for (const btn of spacingPresetBtns) {
+  btn.addEventListener('click', () => {
+    const val = Number(btn.dataset.spacingPreset);
+    if (Number.isFinite(val)) {
+      setAllSpacing(val);
+    }
+  });
+}
+
 resetMarginsBtn.addEventListener('click', () => {
-  setAllMargins(DEFAULT_MARGINS_MM.top);
+  for (const side of ['top', 'bottom', 'left', 'right'] as MarginSide[]) {
+    marginInputs[side].value = String(DEFAULT_MARGINS_MM[side]);
+    touchedMargins.add(side);
+  }
+  spacingInputs.columnGap.value = String(DEFAULT_SPACING_MM.columnGap);
+  spacingInputs.rowGap.value = String(DEFAULT_SPACING_MM.rowGap);
+  touchedSpacing.add('columnGap');
+  touchedSpacing.add('rowGap');
+  handleMarginsUpdated({ revealAll: true });
 });
 
 // Event Wiring: Preview Sheet Nav & Tabs
@@ -1232,14 +1529,49 @@ function applyInitialQueryPresets(): void {
     }
   }
 
+  const modeParam = params.get('mode');
+  if (modeParam === 'booklet') {
+    state.impositionKind = 'booklet';
+  }
+
+  const gapParam = params.get('gap');
+  const colGapParam = params.get('colgap');
+  const rowGapParam = params.get('rowgap');
+  const candidateSpacing: SpacingConfig = { ...state.spacing };
+  if (gapParam !== null && Number.isFinite(Number(gapParam)) && Number(gapParam) >= 0) {
+    candidateSpacing.columnGap = Number(gapParam);
+    candidateSpacing.rowGap = Number(gapParam);
+  }
+  if (colGapParam !== null && Number.isFinite(Number(colGapParam)) && Number(colGapParam) >= 0) {
+    candidateSpacing.columnGap = Number(colGapParam);
+  }
+  if (rowGapParam !== null && Number.isFinite(Number(rowGapParam)) && Number(rowGapParam) >= 0) {
+    candidateSpacing.rowGap = Number(rowGapParam);
+  }
+  if (
+    validateMargins(state.margins, state.gridConfig, state.orientation, candidateSpacing).valid
+  ) {
+    state.spacing = candidateSpacing;
+    spacingInputs.columnGap.value = String(candidateSpacing.columnGap);
+    spacingInputs.rowGap.value = String(candidateSpacing.rowGap);
+  }
+
   state.marginValidation = validateMargins(
     state.margins,
     state.gridConfig,
-    state.orientation
+    state.orientation,
+    state.spacing
   );
 }
 
 applyInitialQueryPresets();
+
+for (const bookletLink of document.querySelectorAll<HTMLButtonElement>('[data-apply-booklet]')) {
+  bookletLink.addEventListener('click', () => {
+    activateBookletMode();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+}
 
 for (const presetLink of document.querySelectorAll<HTMLButtonElement>('[data-apply-grid]')) {
   presetLink.addEventListener('click', () => {
@@ -1260,6 +1592,7 @@ for (const presetLink of document.querySelectorAll<HTMLButtonElement>('[data-app
 }
 
 syncPresetButtons(state.margins);
+syncSpacingPresetButtons(state.spacing);
 applyGridValidationUI(state.gridValidation);
 applyMarginValidationUI(state.marginValidation);
 updateDashboard();

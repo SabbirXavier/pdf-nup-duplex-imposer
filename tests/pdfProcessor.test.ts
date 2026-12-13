@@ -6,7 +6,9 @@ import {
   A4_LANDSCAPE_WIDTH_PT,
   DEFAULT_MARGINS_MM,
   MarginConfig,
+  buildBookletPlan,
   buildImpositionPlan,
+  computeBookletGrid,
   computeCellGrid,
 } from '../src/core/imposition';
 import {
@@ -662,5 +664,229 @@ describe('PRD Acceptance Criteria: End-to-End PDF Imposition', () => {
     expect(checkGrid(parsed4x4.markersByPage[1], geom4x4.cells)).toEqual([
       26, 28, 30, 32, 18, 20, 22, 24, 10, 12, 14, 16, 2, 4, 6, 8,
     ]);
+  });
+
+  it('exports 2-Up A5 booklet PDFs covering n=1, 4, 5, 6, short/long-edge duplex, and fold marks', async () => {
+    // 1) n = 6, Short-Edge Duplex (0 deg back rotation), combined interleaved + fold marks
+    const src6 = await createNumberedPdf(6);
+    const insp6 = await inspectSourcePdf(src6, 'Booklet6.pdf');
+    const outShort = await exportImposedPdf({
+      sourceBytes: src6,
+      fileName: 'Booklet6.pdf',
+      pageSpecs: insp6.pageSpecs,
+      plan: buildBookletPlan(6),
+      margins: DEFAULT_MARGINS_MM,
+      impositionKind: 'booklet',
+      bookletOptions: { duplexMode: 'short-edge', drawFoldMarks: true },
+      mode: 'combined',
+      combinedOrder: 'interleaved',
+    });
+
+    const outDocShort = await PDFDocument.load(outShort);
+    const shortPages = outDocShort.getPages();
+    expect(shortPages).toHaveLength(4);
+    for (const page of shortPages) {
+      expect(page.getSize().width).toBeCloseTo(A4_LANDSCAPE_WIDTH_PT, 1);
+      expect(page.getSize().height).toBeCloseTo(A4_LANDSCAPE_HEIGHT_PT, 1);
+      expect(page.getRotation().angle).toBe(0);
+    }
+
+    const parsedShort = await extractMarkersPerOutputPage(outShort);
+    const bookletGeom = computeBookletGrid();
+    const mapBookletSlots = (markers: ExtractedPageMarker[]) => {
+      const slots: (number | null)[] = [null, null];
+      for (const m of markers) {
+        const cell = bookletGeom.cells.find(
+          (c) => m.x >= c.pt.x - 1 && m.x <= c.pt.x + c.pt.width + 1
+        );
+        expect(cell).toBeDefined();
+        slots[cell!.index] = m.pageNumber;
+      }
+      return slots;
+    };
+    // p1 = [Blank, 1], p2 = [2, Blank], p3 = [6, 3], p4 = [4, 5]
+    expect(mapBookletSlots(parsedShort.markersByPage[0])).toEqual([null, 1]);
+    expect(mapBookletSlots(parsedShort.markersByPage[1])).toEqual([2, null]);
+    expect(mapBookletSlots(parsedShort.markersByPage[2])).toEqual([6, 3]);
+    expect(mapBookletSlots(parsedShort.markersByPage[3])).toEqual([4, 5]);
+
+    // Verify center fold crease lines at x = 148.5 mm (420.94 pt) when drawFoldMarks=true
+    const shortLoader = pdfjsLib.getDocument({ data: outShort.slice(), verbosity: 0 });
+    const shortJsDoc = await shortLoader.promise;
+    const p1Js = await shortJsDoc.getPage(1);
+    const opsWithMarks = await p1Js.getOperatorList();
+    const foldStrokeIndices = opsWithMarks.fnArray
+      .map((fn, idx) =>
+        fn === pdfjsLib.OPS.constructPath &&
+        opsWithMarks.argsArray[idx]?.[0] === pdfjsLib.OPS.stroke
+          ? idx
+          : -1
+      )
+      .filter((idx) => idx >= 0);
+    expect(foldStrokeIndices).toHaveLength(2);
+    for (const idx of foldStrokeIndices) {
+      const bounds = opsWithMarks.argsArray[idx][2] as Float32Array;
+      expect(bounds[0]).toBeCloseTo(A4_LANDSCAPE_WIDTH_PT / 2, 1);
+      expect(bounds[2]).toBeCloseTo(A4_LANDSCAPE_WIDTH_PT / 2, 1);
+    }
+    await shortJsDoc.cleanup();
+    await shortLoader.destroy();
+
+    // 2) n = 4, Long-Edge Duplex (180 deg back rotation), verify rotation & visual viewport coordinates
+    const src4 = await createNumberedPdf(4);
+    const insp4 = await inspectSourcePdf(src4, 'Booklet4.pdf');
+    const outLong = await exportImposedPdf({
+      sourceBytes: src4,
+      fileName: 'Booklet4.pdf',
+      pageSpecs: insp4.pageSpecs,
+      plan: buildBookletPlan(4),
+      margins: DEFAULT_MARGINS_MM,
+      impositionKind: 'booklet',
+      bookletOptions: { duplexMode: 'long-edge', drawFoldMarks: false },
+      mode: 'combined',
+      combinedOrder: 'interleaved',
+    });
+
+    const outDocLong = await PDFDocument.load(outLong);
+    const longPages = outDocLong.getPages();
+    expect(longPages).toHaveLength(2);
+    expect(longPages[0].getRotation().angle).toBe(0);
+    expect(longPages[1].getRotation().angle).toBe(180);
+
+    // Visually on Page 2 (rotated 180 deg): marker P2 moves to the right half & P3 to the left half!
+    const longLoader = pdfjsLib.getDocument({ data: outLong.slice(), verbosity: 0 });
+    const longJsDoc = await longLoader.promise;
+    const backJsPage = await longJsDoc.getPage(2);
+    const viewport = backJsPage.getViewport({ scale: 1 });
+    const backText = await backJsPage.getTextContent();
+    const visualX = new Map<number, number>();
+    for (const item of backText.items) {
+      if ('str' in item && 'transform' in item) {
+        const m = /^P(\d+)$/.exec(item.str.trim());
+        if (m) {
+          const [vx] = viewport.convertToViewportPoint(item.transform[4], item.transform[5]);
+          visualX.set(Number(m[1]), vx);
+        }
+      }
+    }
+    expect(visualX.get(3)!).toBeLessThan(viewport.width / 2);
+    expect(visualX.get(2)!).toBeGreaterThan(viewport.width / 2);
+
+    // Also verify drawFoldMarks=false produces no extra stroke ops on simple text pages
+    const p1LongJs = await longJsDoc.getPage(1);
+    const opsNoMarks = await p1LongJs.getOperatorList();
+    const noFoldStrokes = opsNoMarks.fnArray.filter(
+      (fn, idx) =>
+        fn === pdfjsLib.OPS.constructPath &&
+        opsNoMarks.argsArray[idx]?.[0] === pdfjsLib.OPS.stroke
+    );
+    expect(noFoldStrokes).toHaveLength(0);
+    await longJsDoc.cleanup();
+    await longLoader.destroy();
+
+    // 3) n = 1, plus split Fronts / Backs & grouped manual batch order on n = 5
+    const src1 = await createNumberedPdf(1);
+    const insp1 = await inspectSourcePdf(src1, 'SinglePage.pdf');
+    const out1 = await exportImposedPdf({
+      sourceBytes: src1,
+      fileName: 'SinglePage.pdf',
+      pageSpecs: insp1.pageSpecs,
+      plan: buildBookletPlan(1),
+      margins: DEFAULT_MARGINS_MM,
+      impositionKind: 'booklet',
+      bookletOptions: { duplexMode: 'short-edge', drawFoldMarks: false },
+      mode: 'combined',
+    });
+    const parsed1 = await extractMarkersPerOutputPage(out1);
+    expect(mapBookletSlots(parsed1.markersByPage[0])).toEqual([null, 1]);
+    expect(mapBookletSlots(parsed1.markersByPage[1])).toEqual([null, null]);
+
+    const src5 = await createNumberedPdf(5, {
+      pageSizes: [
+        { width: 612, height: 792 }, // US Letter Portrait
+        { width: 841.89, height: 595.28 }, // A4 Landscape
+        { width: 595.28, height: 841.89, rotate: 90 }, // Pre-rotated 90 deg
+        { width: 595.28, height: 841.89, blank: true }, // Content-less blank page
+        { width: 595.28, height: 841.89 },
+      ],
+    });
+    const insp5 = await inspectSourcePdf(src5, 'Mixed5.pdf');
+    const outBacksGrouped = await exportImposedPdf({
+      sourceBytes: src5,
+      fileName: 'Mixed5.pdf',
+      pageSpecs: insp5.pageSpecs,
+      plan: buildBookletPlan(5),
+      margins: DEFAULT_MARGINS_MM,
+      impositionKind: 'booklet',
+      bookletOptions: { duplexMode: 'long-edge', drawFoldMarks: true },
+      mode: 'backs',
+    });
+    const outDocBacks = await PDFDocument.load(outBacksGrouped);
+    expect(outDocBacks.getPageCount()).toBe(2);
+    expect(outDocBacks.getPages().map((p) => p.getRotation().angle)).toEqual([180, 180]);
+  });
+
+  it('shifts rendered PDF cell positions symmetrically when columnGap and rowGap are set', async () => {
+    const src8 = await createNumberedPdf(8);
+    const insp8 = await inspectSourcePdf(src8, 'GapTest.pdf');
+    const grid2x2 = { columns: 2, rows: 2 };
+    const spacing = { columnGap: 12, rowGap: 16 };
+
+    const outNoGap = await exportImposedPdf({
+      sourceBytes: src8,
+      fileName: 'GapTest.pdf',
+      pageSpecs: insp8.pageSpecs,
+      plan: buildImpositionPlan(8, grid2x2, 'landscape'),
+      margins: DEFAULT_MARGINS_MM,
+      grid: grid2x2,
+      orientation: 'landscape',
+      mode: 'combined',
+    });
+
+    const outWithGap = await exportImposedPdf({
+      sourceBytes: src8,
+      fileName: 'GapTest.pdf',
+      pageSpecs: insp8.pageSpecs,
+      plan: buildImpositionPlan(8, grid2x2, 'landscape'),
+      margins: DEFAULT_MARGINS_MM,
+      spacing,
+      grid: grid2x2,
+      orientation: 'landscape',
+      mode: 'combined',
+    });
+
+    const parsedNoGap = await extractMarkersPerOutputPage(outNoGap);
+    const parsedWithGap = await extractMarkersPerOutputPage(outWithGap);
+    const geomWithGap = computeCellGrid(DEFAULT_MARGINS_MM, grid2x2, 'landscape', spacing);
+
+    // Every Front marker falls cleanly inside its gap-adjusted cell box
+    const findByPage = (markers: ExtractedPageMarker[], p: number) =>
+      markers.find((m) => m.pageNumber === p)!;
+
+    for (const [cellIdx, pageNum] of [
+      [0, 1],
+      [1, 3],
+      [2, 5],
+      [3, 7],
+    ] as const) {
+      const m = findByPage(parsedWithGap.markersByPage[0], pageNum);
+      const box = geomWithGap.cells[cellIdx].pt;
+      expect(m.x).toBeGreaterThanOrEqual(box.x - 1);
+      expect(m.x).toBeLessThanOrEqual(box.x + box.width + 1);
+      expect(m.y).toBeGreaterThanOrEqual(box.yFromBottom - 1);
+      expect(m.y).toBeLessThanOrEqual(box.yFromBottom + box.height + 1);
+    }
+
+    // Center-to-center horizontal distance matches cellWidthPt + colGapPt
+    const p1Gap = findByPage(parsedWithGap.markersByPage[0], 1);
+    const p3Gap = findByPage(parsedWithGap.markersByPage[0], 3);
+    const p5Gap = findByPage(parsedWithGap.markersByPage[0], 5);
+
+    const p1NoGap = findByPage(parsedNoGap.markersByPage[0], 1);
+    const p3NoGap = findByPage(parsedNoGap.markersByPage[0], 3);
+    const p5NoGap = findByPage(parsedNoGap.markersByPage[0], 5);
+
+    expect(p3Gap.x - p1Gap.x).toBeGreaterThan(p3NoGap.x - p1NoGap.x);
+    expect(p1Gap.y - p5Gap.y).toBeGreaterThan(p1NoGap.y - p5NoGap.y);
   });
 });

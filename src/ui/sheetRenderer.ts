@@ -1,12 +1,19 @@
 import {
+  BookletOptions,
   CellAssignment,
+  DEFAULT_BOOKLET_OPTIONS,
+  DEFAULT_SPACING_MM,
   GridConfig,
+  ImpositionKind,
   MarginConfig,
   PaperOrientation,
   PhysicalSheetPlan,
   SheetGridGeometry,
   SheetSide,
+  SpacingConfig,
+  buildBookletPlan,
   buildImpositionPlan,
+  computeBookletGrid,
   computeCellGrid,
   computePlacedPageBox,
   ptToMm,
@@ -19,8 +26,11 @@ export interface SheetRenderContext {
   plan: PhysicalSheetPlan[];
   activeSheetIndex: number;
   margins: MarginConfig;
+  spacing?: SpacingConfig;
   gridConfig: GridConfig;
   orientation: PaperOrientation;
+  impositionKind?: ImpositionKind;
+  bookletOptions?: BookletOptions;
   showGuides: boolean;
   previewService: PdfPreviewService;
 }
@@ -58,13 +68,19 @@ export class SheetPreviewRenderer {
 
   public render(ctx: SheetRenderContext): void {
     const token = ++this.renderToken;
-    const grid = computeCellGrid(ctx.margins, ctx.gridConfig, ctx.orientation);
-    const pagesPerSide = ctx.gridConfig.columns * ctx.gridConfig.rows;
-    const templatePlan = buildImpositionPlan(
-      pagesPerSide * 2,
-      ctx.gridConfig,
-      ctx.orientation
-    )[0];
+    const impositionKind: ImpositionKind = ctx.impositionKind ?? 'grid';
+    const bookletOptions: BookletOptions =
+      ctx.bookletOptions ?? DEFAULT_BOOKLET_OPTIONS;
+    const spacing: SpacingConfig = ctx.spacing ?? DEFAULT_SPACING_MM;
+    const isBooklet = impositionKind === 'booklet';
+
+    const grid = isBooklet
+      ? computeBookletGrid()
+      : computeCellGrid(ctx.margins, ctx.gridConfig, ctx.orientation, spacing);
+    const pagesPerSide = isBooklet ? 2 : ctx.gridConfig.columns * ctx.gridConfig.rows;
+    const templatePlan = isBooklet
+      ? buildBookletPlan(4)[0]
+      : buildImpositionPlan(pagesPerSide * 2, ctx.gridConfig, ctx.orientation)[0];
 
     const activeSheet =
       ctx.plan.length > 0
@@ -78,6 +94,8 @@ export class SheetPreviewRenderer {
       activeSheet.front,
       grid,
       ctx.margins,
+      impositionKind,
+      bookletOptions,
       ctx.inspection,
       ctx.showGuides,
       ctx.previewService,
@@ -89,6 +107,8 @@ export class SheetPreviewRenderer {
       activeSheet.back,
       grid,
       ctx.margins,
+      impositionKind,
+      bookletOptions,
       ctx.inspection,
       ctx.showGuides,
       ctx.previewService,
@@ -96,32 +116,56 @@ export class SheetPreviewRenderer {
       token
     );
 
-    const sheetSizeLabel = `${grid.sheetWidthMm} × ${grid.sheetHeightMm} mm · A4 ${
-      ctx.orientation === 'portrait' ? 'Portrait' : 'Landscape'
-    } · ${ctx.gridConfig.columns}×${ctx.gridConfig.rows} (${pagesPerSide}-UP)`;
+    const hasGap = spacing.columnGap > 0 || spacing.rowGap > 0;
+    const gapSuffix =
+      !isBooklet && hasGap
+        ? ` · Gap ${spacing.columnGap}×${spacing.rowGap} mm`
+        : '';
+
+    const sheetSizeLabel = isBooklet
+      ? `${grid.sheetWidthMm} × ${grid.sheetHeightMm} mm · A4 Landscape · 2-Up A5 Booklet`
+      : `${grid.sheetWidthMm} × ${grid.sheetHeightMm} mm · A4 ${
+          ctx.orientation === 'portrait' ? 'Portrait' : 'Landscape'
+        } · ${ctx.gridConfig.columns}×${ctx.gridConfig.rows} (${pagesPerSide}-UP)${gapSuffix}`;
 
     const frontLabel = document.getElementById('front-sequence-label');
     if (frontLabel) {
-      const seq = formatSequenceByRows(
-        activeSheet.front,
-        ctx.gridConfig.columns,
-        ctx.gridConfig.rows
-      );
-      frontLabel.textContent = isTemplate
-        ? `Sample Front: ${seq}`
-        : `Front (Sheet ${activeSheet.sheetNumber}): ${seq}`;
+      if (isBooklet) {
+        const left = activeSheet.front[0]?.pageNumber ?? (isTemplate ? activeSheet.front[0]?.rawPageNumber : 'Blank');
+        const right = activeSheet.front[1]?.pageNumber ?? (isTemplate ? activeSheet.front[1]?.rawPageNumber : 'Blank');
+        frontLabel.textContent = isTemplate
+          ? `Sample Front (Booklet p. 1): [${left}, ${right}]`
+          : `Front (Sheet ${activeSheet.sheetNumber} · p. ${activeSheet.sheetIndex * 2 + 1}): [${left}, ${right}]`;
+      } else {
+        const seq = formatSequenceByRows(
+          activeSheet.front,
+          ctx.gridConfig.columns,
+          ctx.gridConfig.rows
+        );
+        frontLabel.textContent = isTemplate
+          ? `Sample Front: ${seq}`
+          : `Front (Sheet ${activeSheet.sheetNumber}): ${seq}`;
+      }
     }
 
     const backLabel = document.getElementById('back-sequence-label');
     if (backLabel) {
-      const seq = formatSequenceByRows(
-        activeSheet.back,
-        ctx.gridConfig.columns,
-        ctx.gridConfig.rows
-      );
-      backLabel.textContent = isTemplate
-        ? `Sample Back: ${seq}`
-        : `Back (Sheet ${activeSheet.sheetNumber}): ${seq}`;
+      if (isBooklet) {
+        const left = activeSheet.back[0]?.pageNumber ?? (isTemplate ? activeSheet.back[0]?.rawPageNumber : 'Blank');
+        const right = activeSheet.back[1]?.pageNumber ?? (isTemplate ? activeSheet.back[1]?.rawPageNumber : 'Blank');
+        backLabel.textContent = isTemplate
+          ? `Sample Back (Booklet p. 2): [${left}, ${right}]`
+          : `Back (Sheet ${activeSheet.sheetNumber} · p. ${activeSheet.sheetIndex * 2 + 2}): [${left}, ${right}]`;
+      } else {
+        const seq = formatSequenceByRows(
+          activeSheet.back,
+          ctx.gridConfig.columns,
+          ctx.gridConfig.rows
+        );
+        backLabel.textContent = isTemplate
+          ? `Sample Back: ${seq}`
+          : `Back (Sheet ${activeSheet.sheetNumber}): ${seq}`;
+      }
     }
 
     const frontDims = document.getElementById('front-sheet-dims');
@@ -129,7 +173,14 @@ export class SheetPreviewRenderer {
 
     const backDims = document.getElementById('back-sheet-dims');
     if (backDims) {
-      backDims.textContent = `${sheetSizeLabel} · Long-edge flipped`;
+      if (isBooklet) {
+        backDims.textContent =
+          bookletOptions.duplexMode === 'long-edge'
+            ? `${sheetSizeLabel} · Back rotated 180° (Long-edge)`
+            : `${sheetSizeLabel} · Short-edge duplex (0°)`;
+      } else {
+        backDims.textContent = `${sheetSizeLabel} · Long-edge flipped`;
+      }
     }
   }
 
@@ -138,6 +189,8 @@ export class SheetPreviewRenderer {
     cells: CellAssignment[],
     grid: SheetGridGeometry,
     margins: MarginConfig,
+    impositionKind: ImpositionKind,
+    bookletOptions: BookletOptions,
     inspection: SourcePdfInspection | null,
     showGuides: boolean,
     previewService: PdfPreviewService,
@@ -147,13 +200,18 @@ export class SheetPreviewRenderer {
     const sheetEl = document.getElementById(`sheet-canvas-${side}`);
     if (!sheetEl) return;
 
+    const isBooklet = impositionKind === 'booklet';
+    const isRotatedBack =
+      isBooklet && side === 'back' && bookletOptions.duplexMode === 'long-edge';
+
     const isPortraitSheet = grid.orientation === 'portrait';
     sheetEl.style.aspectRatio = `${grid.sheetWidthMm} / ${grid.sheetHeightMm}`;
     sheetEl.style.maxWidth = isPortraitSheet ? '620px' : '920px';
     sheetEl.classList.toggle('hide-guides', !showGuides);
+    sheetEl.classList.toggle('is-booklet-sheet', isBooklet);
     sheetEl.classList.toggle(
       'is-dense-grid',
-      grid.columns >= 5 || grid.rows >= 4 || grid.columns * grid.rows >= 12
+      !isBooklet && (grid.columns >= 5 || grid.rows >= 4 || grid.columns * grid.rows >= 12)
     );
 
     const marginOverlay = sheetEl.querySelector<HTMLElement>('[data-margin-box]');
@@ -168,6 +226,29 @@ export class SheetPreviewRenderer {
       marginOverlay.style.width = `${widthPct}%`;
       marginOverlay.style.height = `${heightPct}%`;
       marginOverlay.replaceChildren();
+
+      if (isBooklet) {
+        const foldLine = document.createElement('div');
+        foldLine.className = 'booklet-fold-line';
+        marginOverlay.append(foldLine);
+      }
+    }
+
+    let foldMarksLayer = sheetEl.querySelector<HTMLElement>('.booklet-fold-marks-layer');
+    if (isBooklet && bookletOptions.drawFoldMarks) {
+      if (!foldMarksLayer) {
+        foldMarksLayer = document.createElement('div');
+        foldMarksLayer.className = 'booklet-fold-marks-layer';
+        sheetEl.append(foldMarksLayer);
+      }
+      foldMarksLayer.replaceChildren();
+      const topTick = document.createElement('span');
+      topTick.className = 'booklet-fold-tick booklet-fold-tick-top';
+      const bottomTick = document.createElement('span');
+      bottomTick.className = 'booklet-fold-tick booklet-fold-tick-bottom';
+      foldMarksLayer.append(topTick, bottomTick);
+    } else if (foldMarksLayer) {
+      foldMarksLayer.remove();
     }
 
     let marginTagsWrap = sheetEl.querySelector<HTMLElement>('.sheet-margin-tags');
@@ -177,12 +258,21 @@ export class SheetPreviewRenderer {
       sheetEl.append(marginTagsWrap);
     }
     marginTagsWrap.replaceChildren();
-    const tags: { cls: string; text: string }[] = [
-      { cls: 'margin-tag margin-tag-top', text: `T ${margins.top} mm` },
-      { cls: 'margin-tag margin-tag-bottom', text: `B ${margins.bottom} mm` },
-      { cls: 'margin-tag margin-tag-left', text: `L ${margins.left} mm` },
-      { cls: 'margin-tag margin-tag-right', text: `R ${margins.right} mm` },
-    ];
+    const tags: { cls: string; text: string }[] = isBooklet
+      ? [
+          {
+            cls: 'margin-tag margin-tag-top',
+            text: isRotatedBack
+              ? 'A5 Booklet · 148.5 × 210 mm slots · Rotated 180°'
+              : 'A5 Booklet · 148.5 × 210 mm slots · Source margins kept',
+          },
+        ]
+      : [
+          { cls: 'margin-tag margin-tag-top', text: `T ${margins.top} mm` },
+          { cls: 'margin-tag margin-tag-bottom', text: `B ${margins.bottom} mm` },
+          { cls: 'margin-tag margin-tag-left', text: `L ${margins.left} mm` },
+          { cls: 'margin-tag margin-tag-right', text: `R ${margins.right} mm` },
+        ];
     for (const tag of tags) {
       const span = document.createElement('span');
       span.className = tag.cls;
@@ -193,8 +283,10 @@ export class SheetPreviewRenderer {
     const cellsLayer = sheetEl.querySelector<HTMLElement>('[data-cells-layer]');
     if (!cellsLayer) return;
 
+    cellsLayer.classList.toggle('is-booklet-back-rotated', isRotatedBack);
+
     const thumbResolution =
-      grid.columns * grid.rows >= 16 ? 420 : 640;
+      isBooklet ? 760 : grid.columns * grid.rows >= 16 ? 420 : 640;
 
     const fragment = document.createDocumentFragment();
 
@@ -218,7 +310,11 @@ export class SheetPreviewRenderer {
         num.textContent = `Page ${assignment.rawPageNumber}`;
         const sub = document.createElement('span');
         sub.className = 'cell-template-formula';
-        sub.textContent = `R${assignment.row + 1} · C${assignment.col + 1}`;
+        sub.textContent = isBooklet
+          ? assignment.col === 0
+            ? 'Left A5 Slot'
+            : 'Right A5 Slot'
+          : `R${assignment.row + 1} · C${assignment.col + 1}`;
         tpl.append(num, sub);
         cellEl.append(tpl);
         fragment.append(cellEl);

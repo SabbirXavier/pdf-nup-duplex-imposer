@@ -10,11 +10,27 @@ export const A4_LANDSCAPE_HEIGHT_PT = A4_LANDSCAPE_HEIGHT_MM * PT_PER_MM;
 export const MAX_GRID_DIMENSION = 8;
 
 export type MarginSide = 'top' | 'bottom' | 'left' | 'right';
+export type SpacingField = 'columnGap' | 'rowGap';
 export type SheetSide = 'front' | 'back';
 export type ExportMode = 'combined' | 'fronts' | 'backs';
 export type CombinedOrder = 'interleaved' | 'grouped';
 export type PaperOrientation = 'landscape' | 'portrait';
 export type QuadrantRotation = 0 | 90 | 180 | 270;
+export type ImpositionKind = 'grid' | 'booklet';
+export type BookletDuplexMode = 'short-edge' | 'long-edge';
+
+export interface BookletOptions {
+  duplexMode: BookletDuplexMode;
+  drawFoldMarks: boolean;
+}
+
+export const DEFAULT_BOOKLET_OPTIONS: Readonly<BookletOptions> = {
+  duplexMode: 'short-edge',
+  drawFoldMarks: false,
+};
+
+export const BOOKLET_SLOT_WIDTH_MM = A4_LANDSCAPE_WIDTH_MM / 2;
+export const BOOKLET_SLOT_HEIGHT_MM = A4_LANDSCAPE_HEIGHT_MM;
 
 export interface GridConfig {
   columns: number;
@@ -58,6 +74,16 @@ export const DEFAULT_MARGINS_MM: Readonly<MarginConfig> = {
   right: 5,
 };
 
+export interface SpacingConfig {
+  columnGap: number;
+  rowGap: number;
+}
+
+export const DEFAULT_SPACING_MM: Readonly<SpacingConfig> = {
+  columnGap: 0,
+  rowGap: 0,
+};
+
 export interface GridValidation {
   valid: boolean;
   columns: number;
@@ -73,9 +99,12 @@ export interface MarginValidation {
   sheetHeightMm: number;
   usableWidthMm: number;
   usableHeightMm: number;
+  columnGapMm: number;
+  rowGapMm: number;
   cellWidthMm: number;
   cellHeightMm: number;
   fieldErrors: Partial<Record<MarginSide, string>>;
+  spacingErrors: Partial<Record<SpacingField, string>>;
   summaryError: string | null;
   warning: string | null;
 }
@@ -143,6 +172,8 @@ export interface SheetGridGeometry {
   sheetHeightPt: number;
   usableAreaMm: RectMm;
   usableAreaPt: RectPt;
+  columnGapMm: number;
+  rowGapMm: number;
   cellWidthMm: number;
   cellHeightMm: number;
   cellWidthPt: number;
@@ -262,6 +293,161 @@ export function summarizeImposition(
   };
 }
 
+/**
+ * Generates the exact 2-Up A5 saddle-stitch booklet imposition plan on A4 Landscape.
+ *
+ * Total padded pages N = 4 * Ceil(totalPages / 4), sheets S = N / 4, output pages = 2 * S.
+ * For output page p = 1..2S:
+ *   - Odd p (Front of sheet (p + 1) / 2):  Left = N - p + 1, Right = p
+ *   - Even p (Back of sheet p / 2):       Left = p,         Right = N - p + 1
+ * Any computed page number > totalPages becomes null (blank white half-sheet).
+ */
+export function buildBookletPlan(totalPages: number): PhysicalSheetPlan[] {
+  if (!Number.isInteger(totalPages) || totalPages <= 0) {
+    return [];
+  }
+
+  const physicalSheets = Math.ceil(totalPages / 4);
+  const paddedPages = physicalSheets * 4;
+  const sheets: PhysicalSheetPlan[] = [];
+
+  for (let k = 0; k < physicalSheets; k++) {
+    const frontPageNum = 2 * k + 1;
+    const backPageNum = 2 * k + 2;
+
+    const frontLeftRaw = paddedPages - frontPageNum + 1;
+    const frontRightRaw = frontPageNum;
+    const backLeftRaw = backPageNum;
+    const backRightRaw = paddedPages - backPageNum + 1;
+
+    sheets.push({
+      sheetIndex: k,
+      sheetNumber: k + 1,
+      startPage: frontPageNum,
+      columns: 2,
+      rows: 1,
+      pagesPerSide: 2,
+      pagesPerSheet: 4,
+      front: [
+        {
+          row: 0,
+          col: 0,
+          cellIndex: 0,
+          rawPageNumber: frontLeftRaw,
+          pageNumber: frontLeftRaw <= totalPages ? frontLeftRaw : null,
+        },
+        {
+          row: 0,
+          col: 1,
+          cellIndex: 1,
+          rawPageNumber: frontRightRaw,
+          pageNumber: frontRightRaw <= totalPages ? frontRightRaw : null,
+        },
+      ],
+      back: [
+        {
+          row: 0,
+          col: 0,
+          cellIndex: 0,
+          rawPageNumber: backLeftRaw,
+          pageNumber: backLeftRaw <= totalPages ? backLeftRaw : null,
+        },
+        {
+          row: 0,
+          col: 1,
+          cellIndex: 1,
+          rawPageNumber: backRightRaw,
+          pageNumber: backRightRaw <= totalPages ? backRightRaw : null,
+        },
+      ],
+    });
+  }
+
+  return sheets;
+}
+
+export function summarizeBooklet(totalPages: number): ImpositionSummary {
+  const safePages = Math.max(0, Math.floor(totalPages));
+  const physicalSheets = safePages > 0 ? Math.ceil(safePages / 4) : 0;
+  const frontSides = physicalSheets;
+  const backSides = physicalSheets;
+  const pagesPerSide = 2;
+  const pagesPerSheet = 4;
+
+  return {
+    originalPages: safePages,
+    physicalSheets,
+    frontSides,
+    backSides,
+    totalImposedPages: frontSides + backSides,
+    unusedPositions: physicalSheets * pagesPerSheet - safePages,
+    pagesPerSide,
+    pagesPerSheet,
+  };
+}
+
+/**
+ * Exact zero-gutter A4 Landscape (297 x 210 mm) geometry divided into two equal
+ * A5 Portrait slots (148.5 x 210 mm each) so A4 inputs scale cleanly by 1/sqrt(2)
+ * while preserving original page margins.
+ */
+export function computeBookletGrid(): SheetGridGeometry {
+  const sheetWidthMm = A4_LANDSCAPE_WIDTH_MM;
+  const sheetHeightMm = A4_LANDSCAPE_HEIGHT_MM;
+  const sheetWidthPt = A4_LANDSCAPE_WIDTH_PT;
+  const sheetHeightPt = A4_LANDSCAPE_HEIGHT_PT;
+  const cellWidthMm = BOOKLET_SLOT_WIDTH_MM;
+  const cellHeightMm = BOOKLET_SLOT_HEIGHT_MM;
+  const cellWidthPt = sheetWidthPt / 2;
+  const cellHeightPt = sheetHeightPt;
+
+  const cells: CellGeometry[] = [
+    {
+      row: 0,
+      col: 0,
+      index: 0,
+      mm: { x: 0, yFromTop: 0, width: cellWidthMm, height: cellHeightMm },
+      pt: { x: 0, yFromBottom: 0, width: cellWidthPt, height: cellHeightPt },
+    },
+    {
+      row: 0,
+      col: 1,
+      index: 1,
+      mm: { x: cellWidthMm, yFromTop: 0, width: cellWidthMm, height: cellHeightMm },
+      pt: { x: cellWidthPt, yFromBottom: 0, width: cellWidthPt, height: cellHeightPt },
+    },
+  ];
+
+  return {
+    orientation: 'landscape',
+    columns: 2,
+    rows: 1,
+    sheetWidthMm,
+    sheetHeightMm,
+    sheetWidthPt,
+    sheetHeightPt,
+    usableAreaMm: {
+      x: 0,
+      yFromTop: 0,
+      width: sheetWidthMm,
+      height: sheetHeightMm,
+    },
+    usableAreaPt: {
+      x: 0,
+      yFromBottom: 0,
+      width: sheetWidthPt,
+      height: sheetHeightPt,
+    },
+    columnGapMm: 0,
+    rowGapMm: 0,
+    cellWidthMm,
+    cellHeightMm,
+    cellWidthPt,
+    cellHeightPt,
+    cells,
+  };
+}
+
 function buildSideCells(
   startPage: number,
   totalPages: number,
@@ -349,12 +535,14 @@ export function buildImpositionPlan(
 export function validateMargins(
   margins: MarginConfig,
   grid: GridConfig = DEFAULT_GRID_CONFIG,
-  orientation: PaperOrientation = 'landscape'
+  orientation: PaperOrientation = 'landscape',
+  spacing: SpacingConfig = DEFAULT_SPACING_MM
 ): MarginValidation {
   const { widthMm: sheetWidthMm, heightMm: sheetHeightMm } =
     getSheetDimensionsMm(orientation);
 
   const fieldErrors: Partial<Record<MarginSide, string>> = {};
+  const spacingErrors: Partial<Record<SpacingField, string>> = {};
   const sides: MarginSide[] = ['top', 'bottom', 'left', 'right'];
 
   for (const side of sides) {
@@ -366,10 +554,21 @@ export function validateMargins(
     }
   }
 
+  for (const gapKey of ['columnGap', 'rowGap'] as SpacingField[]) {
+    const value = spacing[gapKey];
+    if (!Number.isFinite(value)) {
+      spacingErrors[gapKey] = 'Enter a valid number in mm.';
+    } else if (value < 0) {
+      spacingErrors[gapKey] = 'Spacing cannot be negative.';
+    }
+  }
+
   const leftOk = fieldErrors.left === undefined;
   const rightOk = fieldErrors.right === undefined;
   const topOk = fieldErrors.top === undefined;
   const bottomOk = fieldErrors.bottom === undefined;
+  const colGapOk = spacingErrors.columnGap === undefined;
+  const rowGapOk = spacingErrors.rowGap === undefined;
 
   const usableWidthMm =
     leftOk && rightOk ? sheetWidthMm - margins.left - margins.right : Number.NaN;
@@ -389,14 +588,37 @@ export function validateMargins(
   }
 
   const gridVal = validateGridConfig(grid);
-  const valid = Object.keys(fieldErrors).length === 0 && gridVal.valid;
-  const cellWidthMm = valid ? usableWidthMm / gridVal.columns : 0;
-  const cellHeightMm = valid ? usableHeightMm / gridVal.rows : 0;
+  const cols = gridVal.valid ? gridVal.columns : 1;
+  const rows = gridVal.valid ? gridVal.rows : 1;
+  const totalColGapMm = Math.max(0, cols - 1) * (colGapOk ? spacing.columnGap : 0);
+  const totalRowGapMm = Math.max(0, rows - 1) * (rowGapOk ? spacing.rowGap : 0);
+
+  if (leftOk && rightOk && usableWidthMm > 0 && gridVal.valid && cols > 1 && colGapOk) {
+    if (usableWidthMm - totalColGapMm <= 0) {
+      spacingErrors.columnGap = `${cols - 1} × column spacing must be less than usable width (${usableWidthMm.toFixed(1)} mm).`;
+    }
+  }
+
+  if (topOk && bottomOk && usableHeightMm > 0 && gridVal.valid && rows > 1 && rowGapOk) {
+    if (usableHeightMm - totalRowGapMm <= 0) {
+      spacingErrors.rowGap = `${rows - 1} × row spacing must be less than usable height (${usableHeightMm.toFixed(1)} mm).`;
+    }
+  }
+
+  const valid =
+    Object.keys(fieldErrors).length === 0 &&
+    Object.keys(spacingErrors).length === 0 &&
+    gridVal.valid;
+  const cellWidthMm = valid ? (usableWidthMm - totalColGapMm) / gridVal.columns : 0;
+  const cellHeightMm = valid ? (usableHeightMm - totalRowGapMm) / gridVal.rows : 0;
 
   let summaryError: string | null = null;
   if (Object.keys(fieldErrors).length > 0) {
     summaryError =
       Object.values(fieldErrors)[0] ?? 'Enter valid non-negative A4 margins.';
+  } else if (Object.keys(spacingErrors).length > 0) {
+    summaryError =
+      Object.values(spacingErrors)[0] ?? 'Enter valid non-negative cell spacing.';
   } else if (!gridVal.valid) {
     summaryError = gridVal.error;
   }
@@ -413,9 +635,12 @@ export function validateMargins(
     sheetHeightMm,
     usableWidthMm: Number.isFinite(usableWidthMm) ? usableWidthMm : 0,
     usableHeightMm: Number.isFinite(usableHeightMm) ? usableHeightMm : 0,
+    columnGapMm: colGapOk ? spacing.columnGap : 0,
+    rowGapMm: rowGapOk ? spacing.rowGap : 0,
     cellWidthMm,
     cellHeightMm,
     fieldErrors,
+    spacingErrors,
     summaryError,
     warning,
   };
@@ -424,17 +649,17 @@ export function validateMargins(
 export function computeCellGrid(
   margins: MarginConfig,
   grid: GridConfig = DEFAULT_GRID_CONFIG,
-  orientation: PaperOrientation = 'landscape'
+  orientation: PaperOrientation = 'landscape',
+  spacing: SpacingConfig = DEFAULT_SPACING_MM
 ): SheetGridGeometry {
-  const validation = validateMargins(margins, grid, orientation);
+  const validation = validateMargins(margins, grid, orientation, spacing);
   if (!validation.valid) {
     throw new Error(validation.summaryError ?? 'Invalid sheet layout configuration.');
   }
 
   const { columns, rows } = grid;
-  const { sheetWidthMm, sheetHeightMm, usableWidthMm, usableHeightMm } = validation;
-  const cellWidthMm = usableWidthMm / columns;
-  const cellHeightMm = usableHeightMm / rows;
+  const { sheetWidthMm, sheetHeightMm, usableWidthMm, usableHeightMm, cellWidthMm, cellHeightMm } =
+    validation;
 
   const sheetWidthPt = mmToPt(sheetWidthMm);
   const sheetHeightPt = mmToPt(sheetHeightMm);
@@ -442,19 +667,21 @@ export function computeCellGrid(
   const bottomPt = mmToPt(margins.bottom);
   const usableWidthPt = mmToPt(usableWidthMm);
   const usableHeightPt = mmToPt(usableHeightMm);
-  const cellWidthPt = usableWidthPt / columns;
-  const cellHeightPt = usableHeightPt / rows;
+  const colGapPt = mmToPt(spacing.columnGap);
+  const rowGapPt = mmToPt(spacing.rowGap);
+  const cellWidthPt = (usableWidthPt - (columns - 1) * colGapPt) / columns;
+  const cellHeightPt = (usableHeightPt - (rows - 1) * rowGapPt) / rows;
 
   const cells: CellGeometry[] = [];
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < columns; col++) {
       const index = row * columns + col;
-      const xMm = margins.left + col * cellWidthMm;
-      const yFromTopMm = margins.top + row * cellHeightMm;
+      const xMm = margins.left + col * (cellWidthMm + spacing.columnGap);
+      const yFromTopMm = margins.top + row * (cellHeightMm + spacing.rowGap);
 
-      const xPt = leftPt + col * cellWidthPt;
+      const xPt = leftPt + col * (cellWidthPt + colGapPt);
       // PDF coordinates start at bottom-left, while row 0 is the top row.
-      const yFromBottomPt = bottomPt + (rows - 1 - row) * cellHeightPt;
+      const yFromBottomPt = bottomPt + (rows - 1 - row) * (cellHeightPt + rowGapPt);
 
       cells.push({
         row,
@@ -496,6 +723,8 @@ export function computeCellGrid(
       width: usableWidthPt,
       height: usableHeightPt,
     },
+    columnGapMm: spacing.columnGap,
+    rowGapMm: spacing.rowGap,
     cellWidthMm,
     cellHeightMm,
     cellWidthPt,
@@ -611,12 +840,22 @@ export function computePdfDrawTransform(
 
 export function formatExportFilenames(
   originalFilename: string,
-  grid: GridConfig = DEFAULT_GRID_CONFIG
+  grid: GridConfig = DEFAULT_GRID_CONFIG,
+  impositionKind: ImpositionKind = 'grid'
 ): ExportFilenames {
   const leaf = originalFilename.split(/[/\\]/).pop() ?? '';
   const withoutExt = leaf.replace(/\.pdf$/i, '').trim();
   const sanitized = withoutExt.replace(/[<>:"/\\|?*\x00-\x1f]+/g, '_').trim();
   const stem = sanitized.length > 0 ? sanitized : 'Document';
+
+  if (impositionKind === 'booklet') {
+    return {
+      combined: `${stem}_A5_Booklet.pdf`,
+      fronts: `${stem}_A5_Booklet_Fronts.pdf`,
+      backs: `${stem}_A5_Booklet_Backs.pdf`,
+    };
+  }
+
   const nUp = Math.max(1, grid.columns * grid.rows);
 
   return {
