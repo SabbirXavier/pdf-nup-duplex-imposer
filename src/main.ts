@@ -123,10 +123,28 @@ const dashMarginsSummary = document.getElementById('dash-margins-summary') as HT
 const dashUnusedPositions = document.getElementById('dash-unused-positions') as HTMLElement;
 const pdfNoticesList = document.getElementById('pdf-notices-list') as HTMLUListElement;
 
-// Grid, Booklet & Orientation Controls
-const layoutNupBadge = document.getElementById('layout-nup-badge') as HTMLSpanElement;
+// Grid, Booklet & Mode Switcher Controls
+const modeGridBtn = document.getElementById('mode-grid-btn') as HTMLButtonElement;
 const bookletModeBtn = document.getElementById('booklet-mode-btn') as HTMLButtonElement;
-const bookletOptionsPanel = document.getElementById('booklet-options-panel') as HTMLDivElement;
+const gridDashboardCard = document.getElementById('grid-dashboard-card') as HTMLElement;
+const bookletDashboardCard = document.getElementById('booklet-dashboard-card') as HTMLElement;
+const gridLayoutCard = document.getElementById('grid-layout-card') as HTMLElement;
+const bookletSettingsCard = document.getElementById('booklet-settings-card') as HTMLElement;
+const bookletScheduleCard = document.getElementById('booklet-schedule-card') as HTMLElement;
+const bookletScheduleSummary = document.getElementById('booklet-schedule-summary') as HTMLSpanElement;
+const bookletScheduleTbody = document.getElementById('booklet-schedule-tbody') as HTMLTableSectionElement;
+
+const bookletStatusPill = document.getElementById('booklet-status-pill') as HTMLSpanElement;
+const bookletNPages = document.getElementById('booklet-n-pages') as HTMLElement;
+const bookletPaddedN = document.getElementById('booklet-padded-n') as HTMLElement;
+const bookletSheetsS = document.getElementById('booklet-sheets-s') as HTMLElement;
+const bookletOutputSides = document.getElementById('booklet-output-sides') as HTMLElement;
+const bookletBlanksCount = document.getElementById('booklet-blanks-count') as HTMLElement;
+const bookletFilename = document.getElementById('booklet-filename') as HTMLElement;
+const bookletDuplexSummary = document.getElementById('booklet-duplex-summary') as HTMLElement;
+const bookletNoticesList = document.getElementById('booklet-notices-list') as HTMLUListElement;
+
+const layoutNupBadge = document.getElementById('layout-nup-badge') as HTMLSpanElement;
 const bookletDuplexRadios = Array.from(
   document.querySelectorAll<HTMLInputElement>('input[name="booklet-duplex"]')
 );
@@ -268,35 +286,36 @@ function clearGeneratedDownload(): void {
   manualDownloadLink.download = '';
 }
 
+function setStatusPills(pillState: string, text: string): void {
+  for (const pill of [statusPill, bookletStatusPill]) {
+    pill.dataset.state = pillState;
+    pill.textContent = text;
+  }
+}
+
 function updateStatusPill(): void {
   if (state.isLoadingPdf) {
-    statusPill.dataset.state = 'working';
-    statusPill.textContent = 'Reading PDF...';
+    setStatusPills('working', 'Reading PDF...');
     return;
   }
   if (state.isExporting) {
-    statusPill.dataset.state = 'working';
-    statusPill.textContent = 'Generating PDF...';
+    setStatusPills('working', 'Generating PDF...');
     return;
   }
   if (!state.inspection) {
-    statusPill.dataset.state = 'idle';
-    statusPill.textContent = 'Waiting for PDF';
+    setStatusPills('idle', 'Waiting for PDF');
     return;
   }
   const isBooklet = state.impositionKind === 'booklet';
   if (!isBooklet && !state.gridValidation.valid) {
-    statusPill.dataset.state = 'error';
-    statusPill.textContent = 'Invalid grid';
+    setStatusPills('error', 'Invalid grid');
     return;
   }
   if (!isBooklet && !state.marginValidation.valid) {
-    statusPill.dataset.state = 'error';
-    statusPill.textContent = 'Invalid margins';
+    setStatusPills('error', 'Invalid margins');
     return;
   }
-  statusPill.dataset.state = 'ready';
-  statusPill.textContent = 'Ready to export';
+  setStatusPills('ready', 'Ready to export');
 }
 
 function updateExportButtons(): void {
@@ -318,10 +337,14 @@ function updateExportButtons(): void {
 
 function syncLayoutModeVisibility(): void {
   const isBooklet = state.impositionKind === 'booklet';
+  modeGridBtn.setAttribute('aria-pressed', String(!isBooklet));
   bookletModeBtn.setAttribute('aria-pressed', String(isBooklet));
-  bookletOptionsPanel.hidden = !isBooklet;
-  gridForm.hidden = isBooklet;
+  gridDashboardCard.hidden = isBooklet;
+  gridLayoutCard.hidden = isBooklet;
   marginsPanelCard.hidden = isBooklet;
+  bookletDashboardCard.hidden = !isBooklet;
+  bookletSettingsCard.hidden = !isBooklet;
+  bookletScheduleCard.hidden = !isBooklet;
 }
 
 function updateLayoutMeta(): void {
@@ -481,6 +504,92 @@ function updatePrintingDiagram(): void {
   }
 }
 
+function updateBookletSchedule(): void {
+  if (state.impositionKind !== 'booklet') return;
+
+  const isSample = state.inspection === null;
+  const sourcePages = state.inspection?.pageCount ?? 4;
+  const plan = state.inspection ? state.plan : buildBookletPlan(4);
+  const sheetsCount = plan.length;
+  const paddedTotal = sheetsCount * 4;
+  const outputSides = sheetsCount * 2;
+  const isLongEdge = state.bookletOptions.duplexMode === 'long-edge';
+
+  bookletScheduleSummary.textContent = isSample
+    ? `Sample n = 4 · N = 4 · ${sheetsCount} sheet · ${outputSides} sides`
+    : `n = ${sourcePages} → N = ${paddedTotal} · S = ${sheetsCount} · ${outputSides} sides`;
+
+  const formatSlotCell = (rawPageNumber: number, pageNumber: number | null) => {
+    const td = document.createElement('td');
+    td.className = 'mono';
+    if (pageNumber === null) {
+      const badge = document.createElement('span');
+      badge.className = 'booklet-slot-blank';
+      badge.textContent = `Page ${rawPageNumber} → Blank`;
+      td.append(badge);
+    } else {
+      td.textContent = `Page ${pageNumber}`;
+    }
+    return td;
+  };
+
+  const frag = document.createDocumentFragment();
+  for (const sheet of plan) {
+    const sides: Array<{ side: SheetSide; faceLabel: string; pNum: number; cells: typeof sheet.front }> = [
+      {
+        side: 'front',
+        faceLabel: `Sheet ${sheet.sheetNumber} — Front`,
+        pNum: sheet.sheetIndex * 2 + 1,
+        cells: sheet.front,
+      },
+      {
+        side: 'back',
+        faceLabel: `Sheet ${sheet.sheetNumber} — Back`,
+        pNum: sheet.sheetIndex * 2 + 2,
+        cells: sheet.back,
+      },
+    ];
+
+    for (const entry of sides) {
+      const tr = document.createElement('tr');
+      const isActive =
+        sheet.sheetIndex === state.activeSheetIndex && entry.side === state.activeSide;
+      if (isActive) {
+        tr.classList.add('is-active-side');
+      }
+
+      const tdP = document.createElement('td');
+      tdP.className = 'mono';
+      tdP.textContent = `p = ${entry.pNum}`;
+
+      const tdFace = document.createElement('td');
+      tdFace.textContent = entry.faceLabel;
+
+      const leftCell = entry.cells[0];
+      const rightCell = entry.cells[1];
+      const tdLeft = formatSlotCell(leftCell.rawPageNumber, leftCell.pageNumber);
+      const tdRight = formatSlotCell(rightCell.rawPageNumber, rightCell.pageNumber);
+
+      const tdRot = document.createElement('td');
+      tdRot.className = 'mono';
+      tdRot.textContent =
+        entry.side === 'back' && isLongEdge ? '180° rotated' : '0° upright';
+
+      tr.append(tdP, tdFace, tdLeft, tdRight, tdRot);
+      tr.addEventListener('click', () => {
+        state.activeSheetIndex = sheet.sheetIndex;
+        updateSheetNavigation();
+        selectSideTab(entry.side);
+        renderPreview();
+        updateBookletSchedule();
+      });
+      frag.append(tr);
+    }
+  }
+
+  bookletScheduleTbody.replaceChildren(frag);
+}
+
 function updateDashboard(): void {
   const isBooklet = state.impositionKind === 'booklet';
   updateLayoutMeta();
@@ -490,6 +599,11 @@ function updateDashboard(): void {
     : hasGap
       ? `${state.margins.top}/${state.margins.bottom}/${state.margins.left}/${state.margins.right} · Gap ${state.spacing.columnGap}×${state.spacing.rowGap} mm`
       : `${state.margins.top} / ${state.margins.bottom} / ${state.margins.left} / ${state.margins.right} mm`;
+
+  bookletDuplexSummary.textContent =
+    state.bookletOptions.duplexMode === 'long-edge'
+      ? 'Long Edge · 180° back'
+      : 'Short Edge · 0° upright';
 
   if (!state.inspection) {
     dashOriginalPages.textContent = '—';
@@ -502,14 +616,27 @@ function updateDashboard(): void {
     dashUnusedPositions.textContent = '—';
     pdfNoticesList.hidden = true;
     pdfNoticesList.replaceChildren();
+
+    bookletNPages.textContent = '—';
+    bookletPaddedN.textContent = '—';
+    bookletSheetsS.textContent = '—';
+    bookletOutputSides.textContent = '—';
+    bookletBlanksCount.textContent = '—';
+    bookletFilename.textContent = 'No file loaded';
+    bookletFilename.title = '';
+    bookletNoticesList.hidden = true;
+    bookletNoticesList.replaceChildren();
+
+    updateBookletSchedule();
     updateStatusPill();
     updateExportButtons();
     return;
   }
 
-  const summary = isBooklet
-    ? summarizeBooklet(state.inspection.pageCount)
-    : summarizeImposition(state.inspection.pageCount, state.gridConfig);
+  const gridSummary = summarizeImposition(state.inspection.pageCount, state.gridConfig);
+  const bookletSummary = summarizeBooklet(state.inspection.pageCount);
+  const summary = isBooklet ? bookletSummary : gridSummary;
+
   dashOriginalPages.textContent = String(summary.originalPages);
   dashPhysicalSheets.textContent = String(summary.physicalSheets);
   dashFrontSides.textContent = String(summary.frontSides);
@@ -522,18 +649,33 @@ function updateDashboard(): void {
       ? '0 (full sheet)'
       : `${summary.unusedPositions} white cell${summary.unusedPositions === 1 ? '' : 's'}`;
 
-  pdfNoticesList.replaceChildren();
-  if (state.inspection.notices.length > 0) {
-    for (const notice of state.inspection.notices) {
-      const li = document.createElement('li');
-      li.textContent = notice;
-      pdfNoticesList.append(li);
+  const paddedN = bookletSummary.physicalSheets * 4;
+  bookletNPages.textContent = String(bookletSummary.originalPages);
+  bookletPaddedN.textContent = String(paddedN);
+  bookletSheetsS.textContent = String(bookletSummary.physicalSheets);
+  bookletOutputSides.textContent = String(bookletSummary.totalImposedPages);
+  bookletBlanksCount.textContent =
+    bookletSummary.unusedPositions === 0
+      ? '0 (exact multiple of 4)'
+      : `${bookletSummary.unusedPositions} blank slot${bookletSummary.unusedPositions === 1 ? '' : 's'}`;
+  bookletFilename.textContent = state.inspection.fileName;
+  bookletFilename.title = state.inspection.fileName;
+
+  for (const listEl of [pdfNoticesList, bookletNoticesList]) {
+    listEl.replaceChildren();
+    if (state.inspection.notices.length > 0) {
+      for (const notice of state.inspection.notices) {
+        const li = document.createElement('li');
+        li.textContent = notice;
+        listEl.append(li);
+      }
+      listEl.hidden = false;
+    } else {
+      listEl.hidden = true;
     }
-    pdfNoticesList.hidden = false;
-  } else {
-    pdfNoticesList.hidden = true;
   }
 
+  updateBookletSchedule();
   updateStatusPill();
   updateExportButtons();
 }
@@ -663,6 +805,7 @@ function selectSideTab(side: SheetSide, moveFocus = false): void {
   if (moveFocus) {
     (isFront ? tabFront : tabBack).focus();
   }
+  updateBookletSchedule();
 }
 
 function linkFieldError(input: HTMLInputElement, shown: boolean): void {
@@ -1315,6 +1458,15 @@ for (const radio of orientationRadios) {
   });
 }
 
+function activateGridMode(): void {
+  state.impositionKind = 'grid';
+  rebuildPlan();
+  updateDashboard();
+  updateSheetNavigation();
+  updatePrintingDiagram();
+  renderPreview();
+}
+
 function activateBookletMode(): void {
   state.impositionKind = 'booklet';
   rebuildPlan();
@@ -1323,6 +1475,10 @@ function activateBookletMode(): void {
   updatePrintingDiagram();
   renderPreview();
 }
+
+modeGridBtn.addEventListener('click', () => {
+  activateGridMode();
+});
 
 bookletModeBtn.addEventListener('click', () => {
   activateBookletMode();
@@ -1335,7 +1491,7 @@ for (const radio of bookletDuplexRadios) {
         ...state.bookletOptions,
         duplexMode: radio.value === 'long-edge' ? 'long-edge' : 'short-edge',
       };
-      updateLayoutMeta();
+      updateDashboard();
       updatePrintingDiagram();
       renderPreview();
     }
@@ -1413,6 +1569,7 @@ prevSheetBtn.addEventListener('click', () => {
   if (state.activeSheetIndex > 0) {
     state.activeSheetIndex--;
     updateSheetNavigation();
+    updateBookletSchedule();
     renderPreview();
   }
 });
@@ -1421,6 +1578,7 @@ nextSheetBtn.addEventListener('click', () => {
   if (state.activeSheetIndex < state.plan.length - 1) {
     state.activeSheetIndex++;
     updateSheetNavigation();
+    updateBookletSchedule();
     renderPreview();
   }
 });
@@ -1430,6 +1588,7 @@ sheetSelect.addEventListener('change', () => {
   if (Number.isInteger(nextIndex) && nextIndex >= 0 && nextIndex < state.plan.length) {
     state.activeSheetIndex = nextIndex;
     updateSheetNavigation();
+    updateBookletSchedule();
     renderPreview();
   }
 });

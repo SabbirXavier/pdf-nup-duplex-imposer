@@ -155,6 +155,80 @@ body {
   background: var(--bg-raised);
 }
 
+/* Mode Switcher Bar */
+.mode-switcher-wrap {
+  background: var(--bg-card);
+  border-block-end: 1px solid var(--hairline);
+}
+
+.mode-switcher-bar {
+  max-width: 1560px;
+  margin-inline: auto;
+  padding: 10px 24px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.mode-switch-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--hairline-strong);
+  background: var(--bg-page);
+  color: var(--ink-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+}
+
+.mode-switch-btn:hover {
+  background: var(--bg-raised);
+}
+
+.mode-switch-btn[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.mode-switch-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mode-switch-top strong {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: inherit;
+}
+
+.mode-switch-btn[aria-pressed='true'] .mode-switch-top strong {
+  color: var(--accent);
+}
+
+.mode-switch-top .panel-badge {
+  white-space: nowrap;
+  flex: none;
+}
+
+.mode-switch-btn small {
+  font-size: 0.75rem;
+  color: var(--ink-secondary);
+}
+
+@media (max-width: 720px) {
+  .mode-switcher-bar {
+    grid-template-columns: 1fr;
+    padding-inline: 16px;
+  }
+}
+
 /* Shell Layout */
 .app-shell {
   max-width: 1560px;
@@ -618,61 +692,44 @@ body {
   color: var(--ink-secondary);
 }
 
-.booklet-mode-btn {
+.booklet-formula-box {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
   gap: 4px;
-  width: 100%;
-  margin-block: 10px;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--hairline-strong);
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
   background: var(--bg-page);
-  color: var(--ink-primary);
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out);
+  border: 1px solid var(--hairline);
+  font-size: 0.75rem;
+  color: var(--ink-secondary);
 }
 
-.booklet-mode-btn:hover {
+.booklet-schedule-table tbody tr {
+  cursor: pointer;
+  transition: background-color 120ms var(--ease-out);
+}
+
+.booklet-schedule-table tbody tr:hover {
   background: var(--bg-raised);
 }
 
-.booklet-mode-btn[aria-pressed='true'] {
-  border-color: var(--accent);
+.booklet-schedule-table tbody tr.is-active-side {
   background: var(--accent-soft);
 }
 
-.booklet-mode-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.booklet-mode-top .panel-badge {
-  white-space: nowrap;
-  flex: none;
-}
-
-.booklet-mode-top strong {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: inherit;
-}
-
-.booklet-mode-btn small {
-  font-size: 0.75rem;
-  line-height: 1.4;
-  color: var(--ink-secondary);
+.booklet-slot-blank {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--bg-raised);
+  color: var(--ink-muted);
+  border: 1px solid var(--hairline);
 }
 
 .booklet-options {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding-block-start: 4px;
 }
 
 .booklet-checkbox-row {
