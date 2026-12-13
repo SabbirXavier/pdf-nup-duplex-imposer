@@ -6,6 +6,9 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   base: './',
+  preview: {
+    allowedHosts: ['imposepdf.onrender.com', '.onrender.com'],
+  },
   build: {
     target: 'es2022',
     outDir: 'dist',

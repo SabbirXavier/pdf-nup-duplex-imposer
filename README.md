@@ -2,8 +2,8 @@
 
 > **Print multiple PDF pages on one sheet (`2×2`, `2×3`, `2×4`, `3×2`, `4×2`, `4×4`, or any custom `1–8 × 1–8` grid) with exact front-and-back long-edge duplex alignment — 100% offline inside your browser.**
 
-**Live Web App (GitHub Pages):** `https://sabbirxavier.github.io/pdf-nup-duplex-imposer/`  
-**Guides & Tutorials:** `https://sabbirxavier.github.io/pdf-nup-duplex-imposer/guides/`
+**Live Web App:** `https://imposepdf.onrender.com/`  
+**Guides & Tutorials:** `https://imposepdf.onrender.com/guides/`
 
 ---
 
