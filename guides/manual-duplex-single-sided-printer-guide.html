@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Manual Duplex Printing on Single-Sided Printers (Epson L130 Guide) | N-UP PDF Imposer</title>
+    <meta
+      name="description"
+      content="Step-by-step manual front-and-back printing guide for Epson L130 and single-sided inkjet printers. Clear 3 mm hardware borders and choose Manual Batch Flip vs Sheet-by-Sheet order."
+    />
+    <meta name="robots" content="index, follow" />
+    <link
+      rel="canonical"
+      href="https://sabbirxavier.github.io/pdf-nup-duplex-imposer/guides/manual-duplex-single-sided-printer-guide.html"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "HowTo",
+        "name": "How to Print Double-Sided N-UP PDFs on an Epson L130 or Single-Sided Printer",
+        "step": [
+          { "@type": "HowToStep", "text": "Set outer sheet margins to 3–5 mm in N-UP PDF Imposer to clear Epson L130's 3 mm hardware print border." },
+          { "@type": "HowToStep", "text": "Choose Manual batch flip order (or download Fronts only and Backs only separately)." },
+          { "@type": "HowToStep", "text": "Print all Front pages at Default (100%) scale with Pages per sheet = 1." },
+          { "@type": "HowToStep", "text": "Flip the printed paper stack along the 297 mm long edge and reinsert into the feed tray." },
+          { "@type": "HowToStep", "text": "Print the Back pages onto the opposite side and verify alignment with a 1-sheet test first." }
+        ]
+      }
+    </script>
+    <script type="module" crossorigin src="../assets/500-Br-KtZj1.js"></script>
+    <script type="module" crossorigin src="../assets/guides-entry-9ppFY9WC.js"></script>
+    <link rel="stylesheet" crossorigin href="../assets/500-Db6Zq8qt.css">
+    <link rel="stylesheet" crossorigin href="../assets/guides-entry-CACz3XMy.css">
+  </head>
+  <body>
+    <header class="guide-header-bar">
+      <div class="guide-header-inner">
+        <a class="brand-link" href="../index.html">N-UP PDF Imposer</a>
+        <nav class="nav-links" aria-label="Guide navigation">
+          <a href="./index.html">Guides</a>
+          <a href="./8-up-long-edge-duplex-imposition.html">8-UP (4×2)</a>
+          <a href="./all-n-up-grid-combinations.html">All A×B Grids</a>
+          <a class="cta-nav" href="../index.html?cols=4&rows=2&margin=3&order=grouped">Open Batch Flip (3 mm)</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="article-wrap">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="../index.html">Home</a> / <a href="./index.html">Guides</a> / <span>Single-Sided Manual Duplex</span>
+      </nav>
+
+      <article class="article-card">
+        <span class="article-eyebrow">Hardware &amp; Printer Settings</span>
+        <h1>Manual Duplex &amp; Maximum Printable Area Guide (Epson L130 &amp; Single-Sided Printers)</h1>
+        <p class="lead">
+          Printing front-and-back sheets on a single-sided printer without an auto-duplex unit requires two things: the right <strong>page order</strong> and respecting your printer's <strong>minimum hardware border</strong>.
+        </p>
+
+        <h2>1. Manual Batch Flip vs Sheet-by-Sheet Page Order</h2>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Combined Order Option</th>
+                <th>PDF Page Sequence (2-Sheet Job)</th>
+                <th>Best Printer Workflow</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Sheet-by-sheet</strong></td>
+                <td class="mono">P1: S1 Front, P2: S1 Back, P3: S2 Front, P4: S2 Back</td>
+                <td>Automatic duplex printers, PDF reading, or flipping one physical sheet at a time</td>
+              </tr>
+              <tr>
+                <td><strong>Manual batch flip</strong></td>
+                <td class="mono">P1: S1 Front, P2: S2 Front, P3: S1 Back, P4: S2 Back</td>
+                <td>Single-sided printers (Epson L130, Canon G-series, HP DeskJet): print all Fronts, flip the stack once, then print all Backs</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>2. Avoiding Cut-Off Edges on Epson L130 (3 mm Hardware Margin)</h2>
+        <p>
+          Standard cut-sheet A4 printers like the <strong>Epson L130</strong> do not support A4 borderless printing and enforce a minimum <strong>3 mm non-printable border</strong> on Top, Bottom, Left, and Right edges (<code>291 × 204 mm</code> maximum printable rectangle).
+        </p>
+        <ul>
+          <li>If you export with <code>0 mm</code> sheet margins and print at <code>Scale: Default (100%)</code>, content within the outer 3 mm gets clipped.</li>
+          <li><strong>Optimal maximum-area recipe:</strong> Set Word margins to <code>3–4 mm</code>, set 8-UP Imposer sheet margins to <code>3 mm</code> (or <code>3.5 mm</code>), and choose <code>Scale: Default</code> and <code>Pages per sheet: 1</code> in Chrome's print dialog.</li>
+        </ul>
+
+        <div class="cta-box">
+          <div>
+            <strong>Launch 8-UP with 3 mm Epson margins &amp; Batch Flip enabled</strong>
+            <span>Maximizes printable space (291 × 204 mm) without edge clipping.</span>
+          </div>
+          <a class="btn-cta" href="../index.html?cols=4&rows=2&margin=3&order=grouped">Open Epson 3 mm Preset</a>
+        </div>
+
+        <footer class="guide-footer">
+          <a href="./4x4-16up-cheat-sheet-printing.html">← 4×4 (16-UP) Guide</a>
+          <a href="./all-n-up-grid-combinations.html">Next: All A×B Grid Combinations →</a>
+        </footer>
+      </article>
+    </main>
+  </body>
+</html>
