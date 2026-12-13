@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>N-UP PDF Imposer — Free 2-UP, 4-UP, 6-UP, 8-UP, 16-UP &amp; Duplex PDF Grid Tool</title>
+    <meta
+      name="description"
+      content="Free offline browser PDF N-UP imposer &amp; duplex grid tool. Arrange 2, 4, 6, 8, 9, 12, 16, or custom A×B pages on one A4 sheet (2x2, 2x3, 2x4, 3x2, 4x2, 4x4) for front-and-back long-edge printing with custom margins."
+    />
+    <meta
+      name="keywords"
+      content="n-up pdf, pdf imposition, multiple pages per sheet, 2-up pdf, 4-up pdf, 6-up pdf, 8-up pdf, 16-up pdf, 2x2 pdf grid, 2x3 pdf, 2x4 pdf, 4x2 pdf, 4x4 pdf, duplex pdf printing, manual duplex pdf, front and back pdf imposer, a4 pdf grid"
+    />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://sabbirxavier.github.io/pdf-nup-duplex-imposer/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="N-UP PDF Imposer" />
+    <meta
+      property="og:title"
+      content="N-UP PDF Imposer — Free 2-UP, 4-UP, 6-UP, 8-UP, 16-UP &amp; Duplex PDF Grid Tool"
+    />
+    <meta
+      property="og:description"
+      content="Convert any PDF into A4 2-UP, 4-UP, 6-UP, 8-UP, 16-UP, or custom A×B front-and-back duplex sheets offline in your browser. Zero uploads, lossless vector output."
+    />
+    <meta property="og:url" content="https://sabbirxavier.github.io/pdf-nup-duplex-imposer/" />
+    <meta name="twitter:card" content="summary" />
+    <meta
+      name="twitter:title"
+      content="N-UP PDF Imposer — 2-UP, 4-UP, 6-UP, 8-UP &amp; 16-UP Duplex PDF Tool"
+    />
+    <meta
+      name="twitter:description"
+      content="Arrange 2x2, 2x3, 2x4, 4x2, 4x4, or custom A×B PDF pages per sheet for manual and automatic duplex printing locally in your browser."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23181715'/%3E%3Crect x='5' y='8' width='4.5' height='7' rx='1' fill='%23f4f3ef'/%3E%3Crect x='11' y='8' width='4.5' height='7' rx='1' fill='%23f4f3ef'/%3E%3Crect x='17' y='8' width='4.5' height='7' rx='1' fill='%23f4f3ef'/%3E%3Crect x='23' y='8' width='4.5' height='7' rx='1' fill='%23b9380a'/%3E%3Crect x='5' y='17' width='4.5' height='7' rx='1' fill='%23f4f3ef'/%3E%3Crect x='11' y='17' width='4.5' height='7' rx='1' fill='%23f4f3ef'/%3E%3Crect x='17' y='17' width='4.5' height='7' rx='1' fill='%23f4f3ef'/%3E%3Crect x='23' y='17' width='4.5' height='7' rx='1' fill='%23f4f3ef'/%3E%3C/svg%3E"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "name": "N-UP PDF Imposer",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Web Browser, Windows, macOS, Linux",
+            "url": "https://sabbirxavier.github.io/pdf-nup-duplex-imposer/",
+            "description": "Offline-first browser PDF imposition tool to combine 2, 4, 6, 8, 9, 12, 16, or custom A×B PDF pages per A4 sheet with exact long-edge manual and automatic duplex alignment.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "featureList": [
+              "8-UP (4x2) long-edge duplex PDF imposition",
+              "4-UP (2x2), 6-UP (2x3 and 3x2), 2-UP (1x2 and 2x1), 12-UP (4x3), and 16-UP (4x4) presets",
+              "Custom Columns x Rows grids from 1x1 up to 8x8 (64-UP)",
+              "Sheet-by-sheet and manual batch flip (single-sided printer) export order",
+              "Custom Top, Bottom, Left, and Right margins in millimetres",
+              "100% client-side vector PDF processing without uploading files"
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "How does 8-UP (4x2) long-edge duplex page arrangement work?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "On an A4 Landscape sheet (297 x 210 mm), each 4x2 sheet holds 16 original PDF pages: 8 on the front (Row 1: 1, 3, 5, 7; Row 2: 9, 11, 13, 15) and 8 on the back (Row 1: 10, 12, 14, 16; Row 2: 2, 4, 6, 8) so every odd page backs onto its matching even page when turned over the 297 mm long edge."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I print 2x2 (4-UP), 2x3 (6-UP), 2x4 (8-UP Portrait), and 4x4 (16-UP) PDF grids?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Choose any preset (1x2, 2x2, 2x3, 3x2, 4x2, 4x3, 4x4) or enter custom Columns and Rows (1 to 8) in either A4 Landscape or A4 Portrait orientation."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Which export order should I use for single-sided printers like the Epson L130?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Use Manual batch flip (or separate Fronts only and Backs only exports) to print all Front pages onto a paper stack, flip the stack once along the 297 mm long edge, and print all Back pages. Set sheet margins to at least 3 mm (Epson L130 hardware limit) with Default 100% scale."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Are my PDF files uploaded to a server?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. All PDF inspection, sheet previews via PDF.js, and vector PDF imposition via pdf-lib execute 100% locally inside your browser."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-workspace">Skip to imposition workspace</a>
+
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand-block">
+          <svg
+            class="brand-mark"
+            width="28"
+            height="28"
+            viewBox="0 0 28 28"
+            fill="none"
+            aria-hidden="true"
+          >
+            <rect x="1" y="3" width="26" height="22" rx="3" stroke="currentColor" stroke-width="1.5" />
+            <rect x="4" y="6.5" width="4" height="6.5" rx="0.75" fill="currentColor" />
+            <rect x="9.3" y="6.5" width="4" height="6.5" rx="0.75" fill="currentColor" />
+            <rect x="14.6" y="6.5" width="4" height="6.5" rx="0.75" fill="currentColor" />
+            <rect x="20" y="6.5" width="4" height="6.5" rx="0.75" fill="var(--accent)" />
+            <rect x="4" y="15" width="4" height="6.5" rx="0.75" fill="currentColor" />
+            <rect x="9.3" y="15" width="4" height="6.5" rx="0.75" fill="currentColor" />
+            <rect x="14.6" y="15" width="4" height="6.5" rx="0.75" fill="currentColor" />
+            <rect x="20" y="15" width="4" height="6.5" rx="0.75" fill="currentColor" />
+          </svg>
+          <div>
+            <h1 class="app-title">N-UP PDF Imposer</h1>
+            <p class="app-subtitle">Local browser imposition · zero file uploads</p>
+          </div>
+        </div>
+
+        <div class="header-meta">
+          <span id="header-paper-chip" class="spec-chip mono">A4 Landscape · 297 × 210 mm</span>
+          <span id="header-grid-chip" class="spec-chip mono">4 × 2 Grid (8-UP) · Long-edge</span>
+          <a class="header-guide-link" href="#printing-guide">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 6 2 18 2 18 9" />
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+              <rect x="6" y="14" width="12" height="8" />
+            </svg>
+            Printing guide
+          </a>
+          <a class="header-guide-link" href="./guides/index.html">
+            Blog &amp; Guides
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="app-shell">
+      <aside class="controls-rail" aria-label="Document setup and export controls">
+        <!-- 1. PDF Upload -->
+        <section class="panel-card" aria-labelledby="upload-heading">
+          <div class="panel-header">
+            <h2 id="upload-heading" class="panel-title">Source PDF</h2>
+            <span class="panel-badge mono">Offline</span>
+          </div>
+
+          <div
+            id="dropzone"
+            class="dropzone"
+            tabindex="0"
+            role="button"
+            aria-label="Upload PDF file by dragging and dropping or pressing Enter to browse"
+          >
+            <input
+              id="pdf-file-input"
+              type="file"
+              accept=".pdf,application/pdf"
+              class="visually-hidden"
+            />
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+                <polyline points="14 2 14 8 20 8" />
+                <path d="M12 18v-6" />
+                <path d="m9 15 3-3 3 3" />
+              </svg>
+            </div>
+            <p class="dropzone-primary">Drop a PDF file here</p>
+            <p class="dropzone-secondary">Processed locally in your browser</p>
+            <button id="browse-btn" type="button" class="btn btn-secondary">
+              Browse PDF file
+            </button>
+          </div>
+
+          <div id="file-summary-card" class="file-summary" hidden>
+            <div class="file-summary-top">
+              <div class="file-identity">
+                <svg class="file-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+                  <polyline points="14 2 14 8 20 8" />
+                </svg>
+                <div class="file-text">
+                  <p id="summary-filename" class="file-name" title=""></p>
+                  <p id="summary-filemeta" class="file-meta mono"></p>
+                </div>
+              </div>
+              <button id="remove-file-btn" type="button" class="btn btn-ghost-danger">
+                Remove
+              </button>
+            </div>
+            <button id="replace-file-btn" type="button" class="btn btn-secondary btn-full">
+              Upload another PDF
+            </button>
+          </div>
+
+          <div id="upload-error-box" class="alert alert-error" role="alert" hidden></div>
+        </section>
+
+        <!-- 2. Main Dashboard -->
+        <section class="panel-card" aria-labelledby="dashboard-heading">
+          <div class="panel-header">
+            <h2 id="dashboard-heading" class="panel-title">Imposition summary</h2>
+            <span id="imposition-status-pill" class="status-pill" data-state="idle">
+              Waiting for PDF
+            </span>
+          </div>
+
+          <dl class="metrics-grid" aria-live="polite">
+            <div class="metric-cell">
+              <dt>Original pages</dt>
+              <dd id="dash-original-pages" class="mono">—</dd>
+            </div>
+            <div class="metric-cell">
+              <dt>Physical sheets</dt>
+              <dd id="dash-physical-sheets" class="mono">—</dd>
+            </div>
+            <div class="metric-cell">
+              <dt>Front sides</dt>
+              <dd id="dash-front-sides" class="mono">—</dd>
+            </div>
+            <div class="metric-cell">
+              <dt>Back sides</dt>
+              <dd id="dash-back-sides" class="mono">—</dd>
+            </div>
+            <div class="metric-cell metric-wide">
+              <dt>Total imposed PDF pages</dt>
+              <dd id="dash-total-imposed" class="mono">—</dd>
+            </div>
+          </dl>
+
+          <dl class="details-list">
+            <div class="detail-row">
+              <dt>Document</dt>
+              <dd id="dash-filename" class="detail-value">No file loaded</dd>
+            </div>
+            <div class="detail-row">
+              <dt>Layout &amp; paper</dt>
+              <dd id="dash-layout-summary" class="detail-value mono">8-UP (4×2) · A4 Landscape</dd>
+            </div>
+            <div class="detail-row">
+              <dt>Margins (T / B / L / R)</dt>
+              <dd id="dash-margins-summary" class="detail-value mono">5 / 5 / 5 / 5 mm</dd>
+            </div>
+            <div class="detail-row">
+              <dt>Unused final positions</dt>
+              <dd id="dash-unused-positions" class="detail-value mono">—</dd>
+            </div>
+          </dl>
+
+          <ul id="pdf-notices-list" class="notices-list" hidden aria-label="Document notices"></ul>
+        </section>
+
+        <!-- 3. N-UP Layout & Orientation -->
+        <section class="panel-card" aria-labelledby="layout-heading">
+          <div class="panel-header">
+            <h2 id="layout-heading" class="panel-title">Grid &amp; sheet layout</h2>
+            <span id="layout-nup-badge" class="panel-badge mono">8-UP</span>
+          </div>
+
+          <div class="grid-presets" role="group" aria-label="N-UP grid presets">
+            <button type="button" class="grid-preset-btn" data-cols="1" data-rows="2" aria-pressed="false">
+              <strong class="mono">1 × 2</strong>
+              <span>2-UP</span>
+            </button>
+            <button type="button" class="grid-preset-btn" data-cols="2" data-rows="2" aria-pressed="false">
+              <strong class="mono">2 × 2</strong>
+              <span>4-UP</span>
+            </button>
+            <button type="button" class="grid-preset-btn" data-cols="2" data-rows="3" aria-pressed="false">
+              <strong class="mono">2 × 3</strong>
+              <span>6-UP</span>
+            </button>
+            <button type="button" class="grid-preset-btn" data-cols="3" data-rows="2" aria-pressed="false">
+              <strong class="mono">3 × 2</strong>
+              <span>6-UP</span>
+            </button>
+            <button type="button" class="grid-preset-btn" data-cols="4" data-rows="2" aria-pressed="true">
+              <strong class="mono">4 × 2</strong>
+              <span>8-UP</span>
+            </button>
+            <button type="button" class="grid-preset-btn" data-cols="4" data-rows="3" aria-pressed="false">
+              <strong class="mono">4 × 3</strong>
+              <span>12-UP</span>
+            </button>
+            <button type="button" class="grid-preset-btn" data-cols="4" data-rows="4" aria-pressed="false">
+              <strong class="mono">4 × 4</strong>
+              <span>16-UP</span>
+            </button>
+          </div>
+
+          <form id="grid-form" aria-labelledby="layout-heading" novalidate>
+            <div class="margins-grid">
+              <div class="field">
+                <label for="grid-columns">Custom columns (1–8)</label>
+                <input
+                  id="grid-columns"
+                  name="columns"
+                  type="number"
+                  min="1"
+                  max="8"
+                  step="1"
+                  value="4"
+                  inputmode="numeric"
+                  required
+                  data-error="grid-columns-error"
+                />
+                <div id="grid-columns-error" class="field-error"></div>
+              </div>
+
+              <div class="field">
+                <label for="grid-rows">Custom rows (1–8)</label>
+                <input
+                  id="grid-rows"
+                  name="rows"
+                  type="number"
+                  min="1"
+                  max="8"
+                  step="1"
+                  value="2"
+                  inputmode="numeric"
+                  required
+                  data-error="grid-rows-error"
+                />
+                <div id="grid-rows-error" class="field-error"></div>
+              </div>
+            </div>
+
+            <div id="grid-summary-alert" class="alert alert-error" role="alert" hidden></div>
+
+            <fieldset class="orientation-fieldset">
+              <legend>A4 paper orientation</legend>
+              <div class="orientation-options">
+                <label class="orientation-pill">
+                  <input type="radio" name="sheet-orientation" value="landscape" checked />
+                  <span>Landscape (297 × 210)</span>
+                </label>
+                <label class="orientation-pill">
+                  <input type="radio" name="sheet-orientation" value="portrait" />
+                  <span>Portrait (210 × 297)</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <p id="grid-capacity-readout" class="grid-capacity mono">
+              8 pages per side · 16 pages per physical sheet
+            </p>
+          </form>
+        </section>
+
+        <!-- 4. Custom Margin Configuration -->
+        <section class="panel-card" aria-labelledby="margins-heading">
+          <div class="panel-header">
+            <h2 id="margins-heading" class="panel-title">Page margins</h2>
+            <button id="reset-margins-btn" type="button" class="btn-link">
+              Reset (5 mm)
+            </button>
+          </div>
+
+          <form id="margins-form" aria-labelledby="margins-heading" novalidate>
+            <fieldset class="margins-fieldset">
+              <legend class="visually-hidden">A4 sheet margins in millimetres</legend>
+
+              <div class="margins-grid">
+                <div class="field">
+                  <label for="margin-top">Top (mm)</label>
+                  <input
+                    id="margin-top"
+                    name="top"
+                    type="number"
+                    min="0"
+                    max="296.5"
+                    step="0.5"
+                    value="5"
+                    inputmode="decimal"
+                    required
+                    data-error="margin-top-error"
+                  />
+                  <div id="margin-top-error" class="field-error"></div>
+                </div>
+
+                <div class="field">
+                  <label for="margin-bottom">Bottom (mm)</label>
+                  <input
+                    id="margin-bottom"
+                    name="bottom"
+                    type="number"
+                    min="0"
+                    max="296.5"
+                    step="0.5"
+                    value="5"
+                    inputmode="decimal"
+                    required
+                    data-error="margin-bottom-error"
+                  />
+                  <div id="margin-bottom-error" class="field-error"></div>
+                </div>
+
+                <div class="field">
+                  <label for="margin-left">Left (mm)</label>
+                  <input
+                    id="margin-left"
+                    name="left"
+                    type="number"
+                    min="0"
+                    max="296.5"
+                    step="0.5"
+                    value="5"
+                    inputmode="decimal"
+                    required
+                    data-error="margin-left-error"
+                  />
+                  <div id="margin-left-error" class="field-error"></div>
+                </div>
+
+                <div class="field">
+                  <label for="margin-right">Right (mm)</label>
+                  <input
+                    id="margin-right"
+                    name="right"
+                    type="number"
+                    min="0"
+                    max="296.5"
+                    step="0.5"
+                    value="5"
+                    inputmode="decimal"
+                    required
+                    data-error="margin-right-error"
+                  />
+                  <div id="margin-right-error" class="field-error"></div>
+                </div>
+              </div>
+
+              <div class="preset-row preset-row-5" role="group" aria-label="Uniform margin presets">
+                <button type="button" class="preset-btn mono" data-margin-preset="0">0 mm</button>
+                <button type="button" class="preset-btn mono" data-margin-preset="3" title="Epson L130 minimum border">3 mm</button>
+                <button type="button" class="preset-btn mono" data-margin-preset="5">5 mm</button>
+                <button type="button" class="preset-btn mono" data-margin-preset="10">10 mm</button>
+                <button type="button" class="preset-btn mono" data-margin-preset="15">15 mm</button>
+              </div>
+            </fieldset>
+
+            <div id="margin-summary-alert" class="alert alert-error" role="alert" hidden></div>
+            <div id="margin-warning-alert" class="alert alert-warning" hidden></div>
+
+            <div class="usable-area-box">
+              <div class="usable-row">
+                <span>Usable area</span>
+                <strong id="usable-area-readout" class="mono">287.0 × 200.0 mm</strong>
+              </div>
+              <div class="usable-row usable-sub">
+                <span id="cell-area-label">Each cell (4 × 2)</span>
+                <span id="cell-area-readout" class="mono">71.8 × 100.0 mm</span>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- 5. PDF Export -->
+        <section class="panel-card" aria-labelledby="export-heading">
+          <div class="panel-header">
+            <h2 id="export-heading" class="panel-title">Export imposed PDF</h2>
+            <span class="panel-badge mono">Vector</span>
+          </div>
+
+          <fieldset class="order-fieldset">
+            <legend>Combined PDF page order</legend>
+            <label class="radio-option">
+              <input type="radio" name="combined-order" value="interleaved" checked />
+              <span>
+                <strong>Sheet-by-sheet (Auto duplex / 1 sheet at a time)</strong>
+                <small>Each sheet's Front is followed right away by its Back.</small>
+                <code class="order-map mono">P1: S1 Front · P2: S1 Back · P3: S2 Front · P4: S2 Back</code>
+              </span>
+            </label>
+            <label class="radio-option">
+              <input type="radio" name="combined-order" value="grouped" />
+              <span>
+                <strong>Manual batch flip (Single-sided printers like Epson L130)</strong>
+                <small>Print all Front pages onto a stack, flip the stack once, then print all Backs.</small>
+                <code class="order-map mono">P1: S1 Front · P2: S2 Front · P3: S1 Back · P4: S2 Back</code>
+              </span>
+            </label>
+          </fieldset>
+
+          <div class="export-actions">
+            <button id="export-combined-btn" type="button" class="btn btn-primary btn-full" disabled>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              Download Combined PDF
+            </button>
+
+            <div class="export-split-row">
+              <button id="export-fronts-btn" type="button" class="btn btn-secondary" disabled>
+                Fronts only
+              </button>
+              <button id="export-backs-btn" type="button" class="btn btn-secondary" disabled>
+                Backs only
+              </button>
+            </div>
+          </div>
+
+          <div id="export-progress-block" class="progress-block" hidden>
+            <div class="progress-meta">
+              <span id="export-progress-label" role="status" aria-live="polite">Preparing export...</span>
+              <span id="export-progress-pct" class="mono">0%</span>
+            </div>
+            <progress id="export-progress" max="100" value="0" aria-labelledby="export-progress-label"></progress>
+            <button id="cancel-export-btn" type="button" class="btn btn-ghost-danger btn-small" hidden>
+              Cancel export
+            </button>
+          </div>
+
+          <div id="export-error-box" class="alert alert-error" role="alert" hidden></div>
+
+          <div id="download-ready-box" class="download-ready" hidden>
+            <div class="download-ready-meta">
+              <span class="download-ready-title">Generated file ready</span>
+              <span id="download-ready-info" class="mono"></span>
+            </div>
+            <a id="manual-download-link" class="btn btn-secondary btn-full" download="">
+              Save PDF again
+            </a>
+          </div>
+        </section>
+      </aside>
+
+      <main id="main-workspace" class="workspace">
+        <!-- Preview Stage -->
+        <section class="preview-section" aria-labelledby="preview-heading">
+          <div class="preview-toolbar">
+            <div class="preview-title-group">
+              <h2 id="preview-heading" class="preview-title">Sheet-by-sheet preview</h2>
+              <span id="preview-sheet-range" class="preview-range mono">Pages 1–16</span>
+            </div>
+
+            <div class="preview-controls">
+              <div class="sheet-nav" role="group" aria-label="Physical sheet navigation">
+                <button id="prev-sheet-btn" type="button" class="btn btn-icon" aria-label="Previous physical sheet" disabled>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="15 18 9 12 15 6" />
+                  </svg>
+                </button>
+                <span id="sheet-counter" class="sheet-counter mono">Sample sheet</span>
+                <label for="sheet-select" class="visually-hidden">Jump to physical sheet</label>
+                <select id="sheet-select" class="sheet-select mono" hidden></select>
+                <button id="next-sheet-btn" type="button" class="btn btn-icon" aria-label="Next physical sheet" disabled>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </button>
+              </div>
+
+              <div class="side-tablist" focusgroup="tablist nomemory" role="tablist" aria-label="Physical sheet side">
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-front"
+                  aria-selected="true"
+                  focusgroupstart
+                  class="side-tab"
+                >
+                  FRONT
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-back"
+                  aria-selected="false"
+                  class="side-tab"
+                >
+                  BACK
+                </button>
+              </div>
+
+              <label class="guides-toggle">
+                <input id="toggle-guides" type="checkbox" checked />
+                <span>Show guides</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="sheet-panels-stack">
+            <div
+              id="panel-front"
+              role="tabpanel"
+              aria-labelledby="tab-front"
+              tabindex="0"
+            >
+              <div class="sheet-stage-inner">
+                <div class="sheet-mat">
+                  <div class="a4-sheet" id="sheet-canvas-front" data-side="front">
+                    <div class="margin-overlay" data-margin-box="front"></div>
+                    <div class="cells-layer" data-cells-layer="front"></div>
+                  </div>
+                </div>
+                <div class="sheet-footnote">
+                  <span id="front-sequence-label" class="mono">Sample Front: R1 [1, 3, 5, 7] · R2 [9, 11, 13, 15]</span>
+                  <span id="front-sheet-dims" class="mono">297 × 210 mm · A4 Landscape · 4×2 (8-UP)</span>
+                </div>
+              </div>
+            </div>
+
+            <div
+              id="panel-back"
+              role="tabpanel"
+              aria-labelledby="tab-back"
+              hidden="until-found"
+            >
+              <div class="sheet-stage-inner">
+                <div class="sheet-mat">
+                  <div class="a4-sheet" id="sheet-canvas-back" data-side="back">
+                    <div class="margin-overlay" data-margin-box="back"></div>
+                    <div class="cells-layer" data-cells-layer="back"></div>
+                  </div>
+                </div>
+                <div class="sheet-footnote">
+                  <span id="back-sequence-label" class="mono">Sample Back: R1 [10, 12, 14, 16] · R2 [2, 4, 6, 8]</span>
+                  <span id="back-sheet-dims" class="mono">297 × 210 mm · A4 Landscape · 4×2 (8-UP) · Long-edge flipped</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Dedicated Printing Guide -->
+        <section id="printing-guide" class="guide-section" aria-labelledby="guide-heading">
+          <div class="guide-header">
+            <div>
+              <h2 id="guide-heading" class="guide-title">Duplex printing guide</h2>
+              <p class="guide-subtitle">
+                Choose the combined page order that matches how your printer feeds paper, then run a 1-sheet test first.
+              </p>
+            </div>
+            <span id="guide-arrangement-chip" class="spec-chip mono">Long-edge · 4×2 (8-UP)</span>
+          </div>
+
+          <div class="guide-layout">
+            <div class="guide-steps-col">
+              <div class="mode-explain-grid">
+                <div class="mode-explain-card">
+                  <strong>Manual batch flip (Single-sided printers like Epson L130)</strong>
+                  <p>
+                    Use <strong>Manual batch flip</strong> (or export <strong>Fronts only</strong> and <strong>Backs only</strong>): print all Fronts in order, collect the stack, flip it along the 297 mm long edge, and print all Backs in one pass.
+                  </p>
+                </div>
+                <div class="mode-explain-card">
+                  <strong>Sheet-by-sheet (Auto duplex / 1 sheet at a time)</strong>
+                  <p>
+                    Use <strong>Sheet-by-sheet</strong>: every sheet's Front is followed immediately by its Back (P1 = Sheet 1 Front, P2 = Sheet 1 Back, P3 = Sheet 2 Front…), ideal for automatic duplex printers or reading page-by-page.
+                  </p>
+                </div>
+              </div>
+
+              <ol class="guide-steps">
+                <li>
+                  <span class="step-num mono">1</span>
+                  <div>
+                    <strong>Print at Actual Size / 100% (Default scale)</strong>
+                    <p>
+                      Set <strong>Pages per sheet = 1</strong> in your print dialog (the PDF already contains the N-UP grid) and match paper orientation to your selection.
+                    </p>
+                  </div>
+                </li>
+                <li>
+                  <span class="step-num mono">2</span>
+                  <div>
+                    <strong>Mind your printer's hardware borders</strong>
+                    <p>
+                      Printers like the <strong>Epson L130</strong> cannot print within the outer <strong>3 mm</strong> of A4 paper. Set sheet margins to at least <strong>3–5 mm</strong> to avoid edge clipping at 100% scale.
+                    </p>
+                  </div>
+                </li>
+                <li>
+                  <span class="step-num mono">3</span>
+                  <div>
+                    <strong>Keep the printed stack in original order</strong>
+                    <p>
+                      When doing manual duplex, do not shuffle sheets between the Front pass and the Back pass.
+                    </p>
+                  </div>
+                </li>
+                <li>
+                  <span class="step-num mono">4</span>
+                  <div>
+                    <strong>Flip along the 297 mm long edge</strong>
+                    <p id="guide-flip-instruction">
+                      For A4 Landscape, turn the sheet top-to-bottom over its 297 mm horizontal edge. For A4 Portrait, turn left-to-right over its 297 mm vertical edge.
+                    </p>
+                  </div>
+                </li>
+                <li>
+                  <span class="step-num mono">5</span>
+                  <div>
+                    <strong>Test with one physical sheet first</strong>
+                    <p>
+                      Run a single physical sheet before printing a large document to confirm your printer's feed direction and tray orientation.
+                    </p>
+                  </div>
+                </li>
+              </ol>
+
+              <div class="printer-warning">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="12" />
+                  <line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                <p>
+                  <strong>Printer feed direction varies:</strong> Physical paper reinsertion orientation (face-up vs face-down and leading edge) depends on your printer's paper path and output tray. Always verify on one test sheet first.
+                </p>
+              </div>
+            </div>
+
+            <div id="guide-visual-diagram" class="guide-visual-col" aria-label="Visual diagram of Physical Sheet 1 front and back long-edge alignment">
+              <div class="diagram-card">
+                <div class="diagram-card-head">
+                  <span>Physical Sheet 1 · Front</span>
+                  <span id="diagram-dims-label" class="mono">297 × 210 mm</span>
+                </div>
+                <div id="diagram-front-grid" class="diagram-grid"></div>
+              </div>
+
+              <div class="flip-indicator" aria-hidden="true">
+                <span class="flip-line"></span>
+                <span id="diagram-flip-label" class="flip-label mono">Flip over 297 mm long edge</span>
+                <span class="flip-line"></span>
+              </div>
+
+              <div class="diagram-card">
+                <div class="diagram-card-head">
+                  <span>Physical Sheet 1 · Back</span>
+                  <span class="mono">Aligned behind front</span>
+                </div>
+                <div id="diagram-back-grid" class="diagram-grid"></div>
+                <p id="diagram-caption" class="diagram-caption">
+                  Highlighted cells align back-to-back after long-edge turn: <strong>1</strong> backs onto <strong>2</strong>.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Supported N-UP Grid Matrix -->
+        <section id="supported-grids" class="guide-section" aria-labelledby="grids-matrix-heading">
+          <div class="guide-header">
+            <div>
+              <h2 id="grids-matrix-heading" class="guide-title">All N-UP PDF grid layouts &amp; A × B combinations</h2>
+              <p class="guide-subtitle">
+                Print 2, 4, 6, 8, 9, 12, 16, or up to 64 pages on one A4 sheet (front and back). Click any preset to load it in the imposer.
+              </p>
+            </div>
+            <span class="spec-chip mono">1×1 to 8×8 custom grids</span>
+          </div>
+
+          <div class="grid-table-wrap">
+            <table class="grid-ref-table">
+              <thead>
+                <tr>
+                  <th>Layout</th>
+                  <th>Grid (Cols × Rows)</th>
+                  <th>Pages / side</th>
+                  <th>Pages / sheet (duplex)</th>
+                  <th>Best use case</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="mono">2-UP</td>
+                  <td class="mono">1 × 2</td>
+                  <td class="mono">2</td>
+                  <td class="mono">4</td>
+                  <td>Half-page portrait booklets &amp; stacked handouts</td>
+                  <td><button type="button" class="btn btn-secondary btn-small" data-apply-grid data-cols="1" data-rows="2" data-orient="portrait">Use 1×2</button></td>
+                </tr>
+                <tr>
+                  <td class="mono">2-UP</td>
+                  <td class="mono">2 × 1</td>
+                  <td class="mono">2</td>
+                  <td class="mono">4</td>
+                  <td>Side-by-side slides, reading spreads, or note sheets</td>
+                  <td><button type="button" class="btn btn-secondary btn-small" data-apply-grid data-cols="2" data-rows="1" data-orient="landscape">Use 2×1</button></td>
+                </tr>
+                <tr>
+                  <td class="mono">4-UP</td>
+                  <td class="mono">2 × 2</td>
+                  <td class="mono">4</td>
+                  <td class="mono">8</td>
+                  <td>Classic 4-grid lecture slides, study guides &amp; flashcards</td>
+                  <td><button type="button" class="btn btn-secondary btn-small" data-apply-grid data-cols="2" data-rows="2" data-orient="portrait">Use 2×2</button></td>
+                </tr>
+                <tr>
+                  <td class="mono">6-UP</td>
+                  <td class="mono">2 × 3</td>
+                  <td class="mono">6</td>
+                  <td class="mono">12</td>
+                  <td>Portrait 6-grid handouts &amp; multi-slide PowerPoint notes</td>
+                  <td><button type="button" class="btn btn-secondary btn-small" data-apply-grid data-cols="2" data-rows="3" data-orient="portrait">Use 2×3</button></td>
+                </tr>
+                <tr>
+                  <td class="mono">6-UP</td>
+                  <td class="mono">3 × 2</td>
+                  <td class="mono">6</td>
+                  <td class="mono">12</td>
+                  <td>Landscape 6-grid reference sheets</td>
+                  <td><button type="button" class="btn btn-secondary btn-small" data-apply-grid data-cols="3" data-rows="2" data-orient="landscape">Use 3×2</button></td>
+                </tr>
+                <tr>
+                  <td class="mono">8-UP</td>
+                  <td class="mono">4 × 2</td>
+                  <td class="mono">8</td>
+                  <td class="mono">16</td>
+                  <td>Standard 8-UP A4 Landscape long-edge duplex study sheets</td>
+                  <td><button type="button" class="btn btn-secondary btn-small" data-apply-grid data-cols="4" data-rows="2" data-orient="landscape">Use 4×2</button></td>
+                </tr>
+                <tr>
+                  <td class="mono">8-UP</td>
+                  <td class="mono">2 × 4</td>
+                  <td class="mono">8</td>
+                  <td class="mono">16</td>
+                  <td>A4 Portrait 8-grid micro-pages flipped on vertical 297 mm edge</td>
+                  <td><button type="button" class="btn btn-secondary btn-small" data-apply-grid data-cols="2" data-rows="4" data-orient="portrait">Use 2×4</button></td>
+                </tr>
+                <tr>
+                  <td class="mono">9-UP</td>
+                  <td class="mono">3 × 3</td>
+                  <td class="mono">9</td>
+                  <td class="mono">18</td>
+                  <td>Square 3×3 contact sheets, thumbnails &amp; revision grids</td>
+                  <td><button type="button" class="btn btn-secondary btn-small" data-apply-grid data-cols="3" data-rows="3" data-orient="portrait">Use 3×3</button></td>
+                </tr>
+                <tr>
+                  <td class="mono">12-UP</td>
+                  <td class="mono">4 × 3</td>
+                  <td class="mono">12</td>
+                  <td class="mono">24</td>
+                  <td>Dense 12-per-side documentation &amp; index cards</td>
+                  <td><button type="button" class="btn btn-secondary btn-small" data-apply-grid data-cols="4" data-rows="3" data-orient="landscape">Use 4×3</button></td>
+                </tr>
+                <tr>
+                  <td class="mono">16-UP</td>
+                  <td class="mono">4 × 4</td>
+                  <td class="mono">16</td>
+                  <td class="mono">32</td>
+                  <td>Maximum-density 16-grid cheat sheets &amp; micro-notes</td>
+                  <td><button type="button" class="btn btn-secondary btn-small" data-apply-grid data-cols="4" data-rows="4" data-orient="landscape">Use 4×4</button></td>
+                </tr>
+                <tr>
+                  <td class="mono">Up to 64-UP</td>
+                  <td class="mono">A × B (1–8)</td>
+                  <td class="mono">A × B</td>
+                  <td class="mono">2 × A × B</td>
+                  <td>Any custom Columns × Rows grid with automatic duplex flip math</td>
+                  <td><a class="btn btn-secondary btn-small" href="#layout-heading">Customize</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Blog Guides & FAQ -->
+        <section id="guides-and-faq" class="guide-section" aria-labelledby="guides-faq-heading">
+          <div class="guide-header">
+            <div>
+              <h2 id="guides-faq-heading" class="guide-title">Print guides, tutorials &amp; FAQ</h2>
+              <p class="guide-subtitle">
+                Step-by-step tutorials on N-UP PDF imposition, front-and-back page ordering, custom margins, and single-sided printers.
+              </p>
+            </div>
+            <a class="header-guide-link" href="./guides/index.html">View all guides</a>
+          </div>
+
+          <div class="blog-cards-grid">
+            <article class="blog-card">
+              <h3><a href="./guides/8-up-long-edge-duplex-imposition.html">8-UP Long-Edge Duplex PDF Imposition (4×2 Grid)</a></h3>
+              <p>Complete formula and sheet-by-sheet breakdown for placing 16 pages per sheet (<code>1,3,5,7 / 9,11,13,15</code> front and <code>10,12,14,16 / 2,4,6,8</code> back).</p>
+            </article>
+            <article class="blog-card">
+              <h3><a href="./guides/2x2-4up-and-2x3-6up-pdf-grid.html">2×2 (4-UP), 2×3 &amp; 3×2 (6-UP) PDF Grid Layouts</a></h3>
+              <p>Best A4 Portrait vs Landscape settings, cell dimensions, and Word margin tips for printing 4 or 6 pages on one sheet.</p>
+            </article>
+            <article class="blog-card">
+              <h3><a href="./guides/4x4-16up-cheat-sheet-printing.html">4×4 (16-UP) &amp; 2×4 Micro-Note Printing Guide</a></h3>
+              <p>How to fit 32 pages on a single front-and-back A4 sheet while keeping tiny typography readable and margins unclipped.</p>
+            </article>
+            <article class="blog-card">
+              <h3><a href="./guides/manual-duplex-single-sided-printer-guide.html">Manual Duplex Guide for Single-Sided Printers (Epson L130)</a></h3>
+              <p>Avoid 3 mm hardware border cutoffs, choose Manual Batch Flip vs Sheet-by-Sheet order, and configure Chrome print scaling.</p>
+            </article>
+            <article class="blog-card">
+              <h3><a href="./guides/all-n-up-grid-combinations.html">All N-UP Grid Combinations (1×1 to 8×8 Reference)</a></h3>
+              <p>Compare pages per sheet, aspect ratios, and duplex flip rules across every <code>A × B</code> PDF grid combination.</p>
+            </article>
+          </div>
+
+          <div class="faq-list" aria-label="Frequently asked questions">
+            <details name="nup-faq" open>
+              <summary>What is the difference between Sheet-by-sheet and Manual batch flip export order?</summary>
+              <p>
+                <strong>Sheet-by-sheet</strong> outputs <code>Front 1, Back 1, Front 2, Back 2…</code>, which works best for automatic duplex printers, PDF reading, or flipping one sheet at a time. <strong>Manual batch flip</strong> outputs <code>Front 1, Front 2…</code> followed by <code>Back 1, Back 2…</code> so single-sided printers (such as the Epson L130) can print all Fronts onto a stack, flip the stack once, and print all Backs in a single batch.
+              </p>
+            </details>
+            <details name="nup-faq">
+              <summary>Why do my outer pages clip on an Epson L130 or standard inkjet printer?</summary>
+              <p>
+                Most non-borderless A4 printers have a <strong>3 mm</strong> unprintable hardware edge on all four sides. Setting sheet margins in this tool to <strong>3–5 mm</strong> and printing at <strong>Default (100% scale)</strong> keeps every cell inside the printable box without unintended browser shrinking.
+              </p>
+            </details>
+            <details name="nup-faq">
+              <summary>What margins should I use in Microsoft Word (.docx) before converting to PDF for 8-UP or 16-UP?</summary>
+              <p>
+                In Word, your page margins shrink proportionally (to ~34% in 8-UP, or ~24% in 16-UP). Using <strong>4–10 mm</strong> margins in Word prevents columns from touching while saving massive space compared to Word's default 25.4 mm margins.
+              </p>
+            </details>
+            <details name="nup-faq">
+              <summary>Does N-UP PDF Imposer preserve vector text and work offline?</summary>
+              <p>
+                Yes. Source pages are embedded losslessly as PDF Form XObjects using <code>pdf-lib</code> (preserving crisp fonts and vector graphics) and rendered locally using <code>PDF.js</code>. No files ever leave your computer.
+              </p>
+            </details>
+          </div>
+        </section>
+
+        <footer class="app-footer">
+          <div class="footer-links">
+            <a href="./guides/index.html">Guides Hub</a>
+            <a href="./guides/8-up-long-edge-duplex-imposition.html">8-UP (4×2) Guide</a>
+            <a href="./guides/2x2-4up-and-2x3-6up-pdf-grid.html">4-UP &amp; 6-UP Guide</a>
+            <a href="./guides/4x4-16up-cheat-sheet-printing.html">16-UP (4×4) Guide</a>
+            <a href="./guides/manual-duplex-single-sided-printer-guide.html">Manual Duplex Guide</a>
+            <a href="./guides/all-n-up-grid-combinations.html">All A×B Grids</a>
+            <a href="https://github.com/SabbirXavier/pdf-nup-duplex-imposer" rel="noopener noreferrer" target="_blank">GitHub Repository</a>
+          </div>
+          <p class="footer-note">N-UP PDF Imposer · 100% client-side offline PDF imposition for A4 Landscape &amp; Portrait duplex printing.</p>
+        </footer>
+      </main>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

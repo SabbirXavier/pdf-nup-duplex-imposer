@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>8-UP PDF Imposition (4×2 Grid): Long-Edge Front &amp; Back Duplex Arrangement</title>
+    <meta
+      name="description"
+      content="Exact 8-UP (4x2) PDF imposition formula for A4 Landscape front-and-back printing. Place 16 PDF pages per physical sheet with aligned odd-even long-edge duplex layout."
+    />
+    <meta name="robots" content="index, follow" />
+    <link
+      rel="canonical"
+      href="https://sabbirxavier.github.io/pdf-nup-duplex-imposer/guides/8-up-long-edge-duplex-imposition.html"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        "headline": "8-UP PDF Imposition (4x2 Grid): Long-Edge Front & Back Duplex Arrangement",
+        "description": "How to place 8 PDF pages per side (16 per physical A4 Landscape sheet) using long-edge manual and automatic duplex alignment.",
+        "author": { "@type": "Person", "name": "SabbirXavier" }
+      }
+    </script>
+    <script type="module" src="../src/guides-entry.ts"></script>
+  </head>
+  <body>
+    <header class="guide-header-bar">
+      <div class="guide-header-inner">
+        <a class="brand-link" href="../index.html">N-UP PDF Imposer</a>
+        <nav class="nav-links" aria-label="Guide navigation">
+          <a href="./index.html">Guides</a>
+          <a href="./2x2-4up-and-2x3-6up-pdf-grid.html">2×2 &amp; 2×3</a>
+          <a href="./4x4-16up-cheat-sheet-printing.html">4×4 (16-UP)</a>
+          <a class="cta-nav" href="../index.html?cols=4&rows=2&orient=landscape">Try 8-UP (4×2)</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="article-wrap">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="../index.html">Home</a> / <a href="./index.html">Guides</a> / <span>8-UP (4×2) Duplex</span>
+      </nav>
+
+      <article class="article-card">
+        <span class="article-eyebrow">8-UP · 4 Columns × 2 Rows</span>
+        <h1>8-UP PDF Imposition (4×2 Grid): Long-Edge Duplex Guide</h1>
+        <p class="lead">
+          An <strong>8-UP duplex imposition</strong> places 8 original PDF pages on the front and 8 on the back of a single A4 Landscape sheet (297 × 210 mm), fitting <strong>16 pages per physical sheet</strong> while keeping page 1 directly opposite page 2.
+        </p>
+
+        <div class="cta-box">
+          <div>
+            <strong>Impose an 8-UP (4×2) PDF right now</strong>
+            <span>Pre-configures A4 Landscape, 4 columns × 2 rows, and automatic front/back numbering.</span>
+          </div>
+          <a class="btn-cta" href="../index.html?cols=4&rows=2&orient=landscape">Open 8-UP Preset</a>
+        </div>
+
+        <h2>Why Standard 8-UP Print Drivers Misalign Front and Back</h2>
+        <p>
+          If you choose "8 pages per sheet" in a typical PDF viewer and turn on duplex printing, it often prints pages <code>1–8</code> on the front and <code>9–16</code> on the back — which means page 1 ends up backed onto page 12 instead of page 2, forcing you to cut every cell apart or lose natural page sequence.
+        </p>
+        <p>
+          With <strong>long-edge duplex 8-UP imposition</strong>, pages are interleaved by odd/even parity and mirrored vertically across the 297 mm horizontal edge:
+        </p>
+
+        <div class="sheet-pair">
+          <div class="mini-sheet">
+            <div class="mini-sheet-title">Physical Sheet 1 — Front Side</div>
+            <div class="mini-grid mini-grid-4">
+              <div class="mini-cell mini-cell-a">1</div>
+              <div class="mini-cell">3</div>
+              <div class="mini-cell">5</div>
+              <div class="mini-cell">7</div>
+              <div class="mini-cell mini-cell-b">9</div>
+              <div class="mini-cell">11</div>
+              <div class="mini-cell">13</div>
+              <div class="mini-cell">15</div>
+            </div>
+          </div>
+          <div class="mini-sheet">
+            <div class="mini-sheet-title">Physical Sheet 1 — Back Side</div>
+            <div class="mini-grid mini-grid-4">
+              <div class="mini-cell mini-cell-b">10</div>
+              <div class="mini-cell">12</div>
+              <div class="mini-cell">14</div>
+              <div class="mini-cell">16</div>
+              <div class="mini-cell mini-cell-a">2</div>
+              <div class="mini-cell">4</div>
+              <div class="mini-cell">6</div>
+              <div class="mini-cell">8</div>
+            </div>
+          </div>
+        </div>
+
+        <h2>Exact Mathematical Formula (For Any Page Count)</h2>
+        <p>For each physical sheet <code>k = 0, 1, 2, …</code> with starting page <code>S = 16 × k + 1</code>:</p>
+        <ul>
+          <li><strong>Front Row 1:</strong> <code>S, S+2, S+4, S+6</code></li>
+          <li><strong>Front Row 2:</strong> <code>S+8, S+10, S+12, S+14</code></li>
+          <li><strong>Back Row 1:</strong> <code>S+9, S+11, S+13, S+15</code></li>
+          <li><strong>Back Row 2:</strong> <code>S+1, S+3, S+5, S+7</code></li>
+        </ul>
+        <p>
+          Total physical sheets required is <code>Ceiling(Total Pages / 16)</code>. Any unused trailing cells on the final sheet (for example in a 24-page or 50-page PDF) are left completely white without duplicating pages.
+        </p>
+
+        <h2>Cell Size &amp; Optimal Margins on A4 Landscape</h2>
+        <p>
+          With default <code>5 mm</code> outer margins on A4 Landscape (<code>297 × 210 mm</code>), the usable area is <code>287 × 200 mm</code>, giving each cell <code>71.75 × 100.0 mm</code> (an exact 1:1.39 aspect ratio that closely matches A4 Portrait).
+        </p>
+        <p>
+          If you are preparing source notes in Microsoft Word (<code>.docx</code>) before exporting to PDF, use <code>4–10 mm</code> margins in Word and <code>3–5 mm</code> sheet margins in the imposer so neighboring cells keep a crisp gap while avoiding printer border cutoff.
+        </p>
+
+        <footer class="guide-footer">
+          <a href="./index.html">← All Guides</a>
+          <a href="./2x2-4up-and-2x3-6up-pdf-grid.html">Next: 2×2 &amp; 2×3 Grid Layouts →</a>
+        </footer>
+      </article>
+    </main>
+  </body>
+</html>

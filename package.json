@@ -1,0 +1,27 @@
+{
+  "name": "8up-pdf-imposer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline-first A4 Landscape 8-UP long-edge duplex PDF imposition application",
+  "type": "module",
+  "scripts": {
+    "sync-assets": "node scripts/sync-pdfjs-assets.mjs",
+    "dev": "npm run sync-assets && vite",
+    "build": "npm run sync-assets && tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,5 @@
+node_modules/
+dist/
+public/pdfjs/
+.nup-server.pid
+.nup-server.log
