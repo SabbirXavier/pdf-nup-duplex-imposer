@@ -104,10 +104,10 @@
         ]
       }
     </script>
-    <script type="module" crossorigin src="./assets/main-mXqDu0rQ.js"></script>
+    <script type="module" crossorigin src="./assets/main-D6Z2MS95.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/500-Br-KtZj1.js">
     <link rel="stylesheet" crossorigin href="./assets/500-Db6Zq8qt.css">
-    <link rel="stylesheet" crossorigin href="./assets/main-Dz41lMGk.css">
+    <link rel="stylesheet" crossorigin href="./assets/main-D0tiSR2e.css">
   </head>
   <body>
     <a class="skip-link" href="#main-workspace">Skip to imposition workspace</a>
@@ -156,6 +156,38 @@
         </div>
       </div>
     </header>
+
+    <div class="mode-switcher-wrap">
+      <nav class="mode-switcher-bar" aria-label="Imposition workflow mode">
+        <button
+          id="mode-grid-btn"
+          type="button"
+          class="mode-switch-btn"
+          data-mode="grid"
+          aria-pressed="true"
+        >
+          <span class="mode-switch-top">
+            <strong>N-UP Grid Imposer</strong>
+            <span class="panel-badge mono">2-UP → 64-UP</span>
+          </span>
+          <small>Arrange 2×2, 4×2 (8-UP), 4×4, or custom A×B pages with custom margins &amp; gaps</small>
+        </button>
+
+        <button
+          id="booklet-mode-btn"
+          type="button"
+          class="mode-switch-btn"
+          data-mode="booklet"
+          aria-pressed="false"
+        >
+          <span class="mode-switch-top">
+            <strong>A5 Booklet Imposer (2×1 Fold)</strong>
+            <span class="panel-badge mono">Saddle-Stitch</span>
+          </span>
+          <small>Dedicated 2×1 A4 Landscape booklet dashboard (4 pages/sheet · N = 4⌈n/4⌉)</small>
+        </button>
+      </nav>
+    </div>
 
     <div class="app-shell">
       <aside class="controls-rail" aria-label="Document setup and export controls">
@@ -218,8 +250,8 @@
           <div id="upload-error-box" class="alert alert-error" role="alert" hidden></div>
         </section>
 
-        <!-- 2. Main Dashboard -->
-        <section class="panel-card" aria-labelledby="dashboard-heading">
+        <!-- 2. Main Dashboard (Grid N-UP) -->
+        <section id="grid-dashboard-card" class="panel-card" aria-labelledby="dashboard-heading">
           <div class="panel-header">
             <h2 id="dashboard-heading" class="panel-title">Imposition summary</h2>
             <span id="imposition-status-pill" class="status-pill" data-state="idle">
@@ -272,8 +304,66 @@
           <ul id="pdf-notices-list" class="notices-list" hidden aria-label="Document notices"></ul>
         </section>
 
+        <!-- 2B. Separated A5 Booklet Dashboard -->
+        <section id="booklet-dashboard-card" class="panel-card" aria-labelledby="booklet-dash-heading" hidden>
+          <div class="panel-header">
+            <h2 id="booklet-dash-heading" class="panel-title">A5 Booklet dashboard</h2>
+            <span id="booklet-status-pill" class="status-pill" data-state="idle">
+              Waiting for PDF
+            </span>
+          </div>
+
+          <dl class="metrics-grid" aria-live="polite">
+            <div class="metric-cell">
+              <dt>Source pages (n)</dt>
+              <dd id="booklet-n-pages" class="mono">—</dd>
+            </div>
+            <div class="metric-cell">
+              <dt>Padded N = 4⌈n/4⌉</dt>
+              <dd id="booklet-padded-n" class="mono">—</dd>
+            </div>
+            <div class="metric-cell">
+              <dt>Sheets (S = N/4)</dt>
+              <dd id="booklet-sheets-s" class="mono">—</dd>
+            </div>
+            <div class="metric-cell">
+              <dt>Output sides (2S)</dt>
+              <dd id="booklet-output-sides" class="mono">—</dd>
+            </div>
+            <div class="metric-cell metric-wide">
+              <dt>Blank padded slots (N − n)</dt>
+              <dd id="booklet-blanks-count" class="mono">—</dd>
+            </div>
+          </dl>
+
+          <dl class="details-list">
+            <div class="detail-row">
+              <dt>Document</dt>
+              <dd id="booklet-filename" class="detail-value">No file loaded</dd>
+            </div>
+            <div class="detail-row">
+              <dt>Canvas (2×1)</dt>
+              <dd class="detail-value mono">297 × 210 mm · A4 Landscape</dd>
+            </div>
+            <div class="detail-row">
+              <dt>Left / Right slots</dt>
+              <dd class="detail-value mono">L (0,0) · R (148.5,0) · A5</dd>
+            </div>
+            <div class="detail-row">
+              <dt>Scale factor</dt>
+              <dd class="detail-value mono">k = 1/√2 ≈ 70.71% (A4→A5)</dd>
+            </div>
+            <div class="detail-row">
+              <dt>Duplex mode</dt>
+              <dd id="booklet-duplex-summary" class="detail-value mono">Short Edge · 0°</dd>
+            </div>
+          </dl>
+
+          <ul id="booklet-notices-list" class="notices-list" hidden aria-label="Booklet document notices"></ul>
+        </section>
+
         <!-- 3. N-UP Layout & Orientation -->
-        <section class="panel-card" aria-labelledby="layout-heading">
+        <section id="grid-layout-card" class="panel-card" aria-labelledby="layout-heading">
           <div class="panel-header">
             <h2 id="layout-heading" class="panel-title">Grid &amp; sheet layout</h2>
             <span id="layout-nup-badge" class="panel-badge mono">8-UP</span>
@@ -308,51 +398,6 @@
               <strong class="mono">4 × 4</strong>
               <span>16-UP</span>
             </button>
-          </div>
-
-          <button
-            id="booklet-mode-btn"
-            type="button"
-            class="booklet-mode-btn"
-            aria-pressed="false"
-            aria-describedby="booklet-mode-desc"
-          >
-            <span class="booklet-mode-top">
-              <strong>A5 Booklet (2-Up on A4 Landscape)</strong>
-              <span class="panel-badge mono">2-UP Fold</span>
-            </span>
-            <small id="booklet-mode-desc">
-              Converts A4 portrait pages into a foldable A5 half-fold booklet (4 pages per physical sheet).
-            </small>
-          </button>
-
-          <div id="booklet-options-panel" class="booklet-options" hidden>
-            <fieldset class="order-fieldset">
-              <legend>Booklet duplex printer setting</legend>
-              <label class="radio-option">
-                <input type="radio" name="booklet-duplex" value="short-edge" checked />
-                <span>
-                  <strong>Flip on Short Edge (Standard Booklet)</strong>
-                  <small>Front and back keep 0° orientation; sheets turn around the 210 mm vertical fold.</small>
-                </span>
-              </label>
-              <label class="radio-option">
-                <input type="radio" name="booklet-duplex" value="long-edge" />
-                <span>
-                  <strong>Flip on Long Edge (Rotated 180° Back)</strong>
-                  <small>Applies 180° rotation to every back page so tumbling top-to-bottom stays right-side up.</small>
-                </span>
-              </label>
-            </fieldset>
-
-            <label class="booklet-checkbox-row" for="booklet-fold-marks">
-              <input id="booklet-fold-marks" type="checkbox" />
-              <span>Center fold crease marks <small class="mono">(148.5 mm)</small></span>
-            </label>
-
-            <p class="grid-capacity mono">
-              2 A5 slots (148.5 × 210 mm) per side · Source margins preserved (1/√2 scale for A4)
-            </p>
           </div>
 
           <form id="grid-form" aria-labelledby="layout-heading" novalidate>
@@ -412,6 +457,44 @@
               8 pages per side · 16 pages per physical sheet
             </p>
           </form>
+        </section>
+
+        <!-- 3B. Separated Booklet Settings Card -->
+        <section id="booklet-settings-card" class="panel-card" aria-labelledby="booklet-settings-heading" hidden>
+          <div class="panel-header">
+            <h2 id="booklet-settings-heading" class="panel-title">2×1 Booklet settings</h2>
+            <span class="panel-badge mono">2 × 1 A5</span>
+          </div>
+
+          <div class="booklet-options">
+            <fieldset class="order-fieldset">
+              <legend>Duplex flip edge (297 × 210 mm)</legend>
+              <label class="radio-option">
+                <input type="radio" name="booklet-duplex" value="short-edge" checked />
+                <span>
+                  <strong>Flip on Short Edge (Recommended)</strong>
+                  <small>Turns over vertical 210 mm edge — Front &amp; Back keep 0° orientation.</small>
+                </span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="booklet-duplex" value="long-edge" />
+                <span>
+                  <strong>Flip on Long Edge (180° Back)</strong>
+                  <small>Turns over horizontal 297 mm edge — auto-rotates even back pages 180°.</small>
+                </span>
+              </label>
+            </fieldset>
+
+            <label class="booklet-checkbox-row" for="booklet-fold-marks">
+              <input id="booklet-fold-marks" type="checkbox" />
+              <span>Center fold crease marks <small class="mono">(x = 148.5 mm)</small></span>
+            </label>
+
+            <div class="booklet-formula-box mono">
+              <div><strong>Odd Front (p):</strong> L = N − p + 1 · R = p</div>
+              <div><strong>Even Back (p):</strong> L = p · R = N − p + 1</div>
+            </div>
+          </div>
         </section>
 
         <!-- 4. Custom Margin & Spacing Configuration -->
@@ -736,6 +819,34 @@
                 </div>
               </div>
             </div>
+          </div>
+        </section>
+
+        <!-- Separated Booklet Page Mapping Schedule -->
+        <section id="booklet-schedule-card" class="guide-section" aria-labelledby="booklet-schedule-heading" hidden>
+          <div class="guide-header">
+            <div>
+              <h2 id="booklet-schedule-heading" class="guide-title">A5 Booklet 2×1 sheet mapping (p = 1 … 2S)</h2>
+              <p class="guide-subtitle">
+                Padded to multiple of 4 (N = 4⌈n/4⌉). Click any row to jump the preview directly to that Front or Back side.
+              </p>
+            </div>
+            <span id="booklet-schedule-summary" class="spec-chip mono">Sample n = 4 · N = 4 · 2 output sides</span>
+          </div>
+
+          <div class="grid-table-wrap">
+            <table class="grid-ref-table booklet-schedule-table">
+              <thead>
+                <tr>
+                  <th>Output (p)</th>
+                  <th>Sheet &amp; Face</th>
+                  <th>Left Slot (0, 0)</th>
+                  <th>Right Slot (148.5, 0)</th>
+                  <th>Rotation</th>
+                </tr>
+              </thead>
+              <tbody id="booklet-schedule-tbody"></tbody>
+            </table>
           </div>
         </section>
 
