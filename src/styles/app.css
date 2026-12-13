@@ -1860,6 +1860,21 @@ progress::-moz-progress-bar {
   color: var(--ink-muted);
 }
 
+.footer-credit-link {
+  color: var(--ink-secondary);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.footer-credit-link:hover,
+.header-credit-link:hover {
+  color: var(--accent);
+}
+
+.footer-credit-link:hover {
+  text-decoration: underline;
+}
+
 /* Responsive Breakpoints */
 @media (max-width: 1100px) {
   .app-shell {
