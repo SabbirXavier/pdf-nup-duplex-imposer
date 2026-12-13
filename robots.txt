@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://sabbirxavier.github.io/pdf-nup-duplex-imposer/sitemap.xml
+Sitemap: https://imposepdf.onrender.com/sitemap.xml

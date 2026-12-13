@@ -13,7 +13,7 @@
       content="n-up pdf, pdf imposition, multiple pages per sheet, 2-up pdf, 4-up pdf, 6-up pdf, 8-up pdf, 16-up pdf, 2x2 pdf grid, 2x3 pdf, 2x4 pdf, 4x2 pdf, 4x4 pdf, duplex pdf printing, manual duplex pdf, front and back pdf imposer, a4 pdf grid"
     />
     <meta name="robots" content="index, follow" />
-    <link rel="canonical" href="https://sabbirxavier.github.io/pdf-nup-duplex-imposer/" />
+    <link rel="canonical" href="https://imposepdf.onrender.com/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="N-UP PDF Imposer" />
     <meta
@@ -24,7 +24,7 @@
       property="og:description"
       content="Convert any PDF into A4 2-UP, 4-UP, 6-UP, 8-UP, 16-UP, or custom A×B front-and-back duplex sheets offline in your browser. Zero uploads, lossless vector output."
     />
-    <meta property="og:url" content="https://sabbirxavier.github.io/pdf-nup-duplex-imposer/" />
+    <meta property="og:url" content="https://imposepdf.onrender.com/" />
     <meta name="twitter:card" content="summary" />
     <meta
       name="twitter:title"
@@ -48,7 +48,7 @@
             "name": "N-UP PDF Imposer",
             "applicationCategory": "UtilitiesApplication",
             "operatingSystem": "Web Browser, Windows, macOS, Linux",
-            "url": "https://sabbirxavier.github.io/pdf-nup-duplex-imposer/",
+            "url": "https://imposepdf.onrender.com/",
             "description": "Offline-first browser PDF imposition tool to combine 2, 4, 6, 8, 9, 12, 16, or custom A×B PDF pages per A4 sheet with exact long-edge manual and automatic duplex alignment.",
             "offers": {
               "@type": "Offer",
@@ -104,10 +104,10 @@
         ]
       }
     </script>
-    <script type="module" crossorigin src="./assets/main-DshjSxrP.js"></script>
+    <script type="module" crossorigin src="./assets/main-mXqDu0rQ.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/500-Br-KtZj1.js">
     <link rel="stylesheet" crossorigin href="./assets/500-Db6Zq8qt.css">
-    <link rel="stylesheet" crossorigin href="./assets/main-BezYsxqa.css">
+    <link rel="stylesheet" crossorigin href="./assets/main-Dz41lMGk.css">
   </head>
   <body>
     <a class="skip-link" href="#main-workspace">Skip to imposition workspace</a>
@@ -310,6 +310,51 @@
             </button>
           </div>
 
+          <button
+            id="booklet-mode-btn"
+            type="button"
+            class="booklet-mode-btn"
+            aria-pressed="false"
+            aria-describedby="booklet-mode-desc"
+          >
+            <span class="booklet-mode-top">
+              <strong>A5 Booklet (2-Up on A4 Landscape)</strong>
+              <span class="panel-badge mono">2-UP Fold</span>
+            </span>
+            <small id="booklet-mode-desc">
+              Converts A4 portrait pages into a foldable A5 half-fold booklet (4 pages per physical sheet).
+            </small>
+          </button>
+
+          <div id="booklet-options-panel" class="booklet-options" hidden>
+            <fieldset class="order-fieldset">
+              <legend>Booklet duplex printer setting</legend>
+              <label class="radio-option">
+                <input type="radio" name="booklet-duplex" value="short-edge" checked />
+                <span>
+                  <strong>Flip on Short Edge (Standard Booklet)</strong>
+                  <small>Front and back keep 0° orientation; sheets turn around the 210 mm vertical fold.</small>
+                </span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="booklet-duplex" value="long-edge" />
+                <span>
+                  <strong>Flip on Long Edge (Rotated 180° Back)</strong>
+                  <small>Applies 180° rotation to every back page so tumbling top-to-bottom stays right-side up.</small>
+                </span>
+              </label>
+            </fieldset>
+
+            <label class="booklet-checkbox-row" for="booklet-fold-marks">
+              <input id="booklet-fold-marks" type="checkbox" />
+              <span>Center fold crease marks <small class="mono">(148.5 mm)</small></span>
+            </label>
+
+            <p class="grid-capacity mono">
+              2 A5 slots (148.5 × 210 mm) per side · Source margins preserved (1/√2 scale for A4)
+            </p>
+          </div>
+
           <form id="grid-form" aria-labelledby="layout-heading" novalidate>
             <div class="margins-grid">
               <div class="field">
@@ -369,12 +414,12 @@
           </form>
         </section>
 
-        <!-- 4. Custom Margin Configuration -->
-        <section class="panel-card" aria-labelledby="margins-heading">
+        <!-- 4. Custom Margin & Spacing Configuration -->
+        <section id="margins-panel-card" class="panel-card" aria-labelledby="margins-heading">
           <div class="panel-header">
-            <h2 id="margins-heading" class="panel-title">Page margins</h2>
-            <button id="reset-margins-btn" type="button" class="btn-link">
-              Reset (5 mm)
+            <h2 id="margins-heading" class="panel-title">Margins &amp; spacing</h2>
+            <button id="reset-margins-btn" type="button" class="btn-link" title="Reset outer margins to 5 mm and spacing to 0 mm">
+              Reset defaults
             </button>
           </div>
 
@@ -458,6 +503,53 @@
                 <button type="button" class="preset-btn mono" data-margin-preset="5">5 mm</button>
                 <button type="button" class="preset-btn mono" data-margin-preset="10">10 mm</button>
                 <button type="button" class="preset-btn mono" data-margin-preset="15">15 mm</button>
+              </div>
+            </fieldset>
+
+            <fieldset class="margins-fieldset spacing-fieldset">
+              <legend>Spacing between columns &amp; rows</legend>
+
+              <div class="margins-grid">
+                <div class="field">
+                  <label for="spacing-col-gap">Column gap (mm)</label>
+                  <input
+                    id="spacing-col-gap"
+                    name="columnGap"
+                    type="number"
+                    min="0"
+                    max="296.5"
+                    step="0.5"
+                    value="0"
+                    inputmode="decimal"
+                    required
+                    data-error="spacing-col-error"
+                  />
+                  <div id="spacing-col-error" class="field-error"></div>
+                </div>
+
+                <div class="field">
+                  <label for="spacing-row-gap">Row gap (mm)</label>
+                  <input
+                    id="spacing-row-gap"
+                    name="rowGap"
+                    type="number"
+                    min="0"
+                    max="296.5"
+                    step="0.5"
+                    value="0"
+                    inputmode="decimal"
+                    required
+                    data-error="spacing-row-error"
+                  />
+                  <div id="spacing-row-error" class="field-error"></div>
+                </div>
+              </div>
+
+              <div class="preset-row" role="group" aria-label="Uniform column and row spacing presets">
+                <button type="button" class="preset-btn mono" data-spacing-preset="0">0 mm</button>
+                <button type="button" class="preset-btn mono" data-spacing-preset="2">2 mm</button>
+                <button type="button" class="preset-btn mono" data-spacing-preset="4">4 mm</button>
+                <button type="button" class="preset-btn mono" data-spacing-preset="6">6 mm</button>
               </div>
             </fieldset>
 
@@ -790,6 +882,14 @@
                 </tr>
               </thead>
               <tbody>
+                <tr>
+                  <td class="mono">A5 Booklet</td>
+                  <td class="mono">2 × 1 Fold</td>
+                  <td class="mono">2</td>
+                  <td class="mono">4</td>
+                  <td>Saddle-stitch A5 half-fold booklet from A4 portrait PDFs</td>
+                  <td><button type="button" class="btn btn-secondary btn-small" data-apply-booklet>Use A5 Booklet</button></td>
+                </tr>
                 <tr>
                   <td class="mono">2-UP</td>
                   <td class="mono">1 × 2</td>
